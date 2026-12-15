@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.nurodash.braingame.R
 import com.nurodash.braingame.domain.AchievementId
@@ -25,9 +26,10 @@ fun ProvideLocalizedLanguage(
     content: @Composable () -> Unit
 ) {
     val baseContext = LocalContext.current
-    val localizedContext = remember(baseContext, language) {
+    val currentConfig = LocalConfiguration.current
+    val localizedContext = remember(baseContext, currentConfig, language) {
         val locale = Locale.forLanguageTag(language.code)
-        val config = Configuration(baseContext.resources.configuration)
+        val config = Configuration(currentConfig)
         config.setLocale(locale)
         baseContext.createConfigurationContext(config)
     }
