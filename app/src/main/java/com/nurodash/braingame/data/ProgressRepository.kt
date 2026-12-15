@@ -10,9 +10,11 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AchievementId
 import com.nurodash.braingame.domain.AppLanguage
 import com.nurodash.braingame.domain.AppThemeMode
+import com.nurodash.braingame.domain.AvatarBadge
 import com.nurodash.braingame.domain.GameMode
 import com.nurodash.braingame.domain.PlayerProgress
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +39,10 @@ class ProgressRepository(private val context: Context) {
         val LAST_DAILY_DATE = stringPreferencesKey("last_daily_date")
         val PLAYED_MODES = stringSetPreferencesKey("played_modes")
         val ACHIEVEMENTS = stringSetPreferencesKey("achievements")
+        val UNLOCKED_AVATARS = stringSetPreferencesKey("unlocked_avatars")
+        val SELECTED_AVATAR = stringPreferencesKey("selected_avatar")
+        val UNLOCKED_PALETTES = stringSetPreferencesKey("unlocked_palettes")
+        val SELECTED_PALETTE = stringPreferencesKey("selected_palette")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE = stringPreferencesKey("language")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
@@ -47,11 +53,7 @@ class ProgressRepository(private val context: Context) {
 
     val progressFlow: Flow<PlayerProgress> = context.nuroDashDataStore.data
         .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                emit(emptyPreferences())
-            }
+            if (exception is IOException) emit(emptyPreferences()) else emit(emptyPreferences())
         }
         .map { prefs ->
             val bests = buildMap {
@@ -66,6 +68,12 @@ class ProgressRepository(private val context: Context) {
             val achievements = (prefs[Keys.ACHIEVEMENTS] ?: emptySet())
                 .mapNotNull { AchievementId.fromId(it) }
                 .toSet()
+            val unlockedAvatars = ((prefs[Keys.UNLOCKED_AVATARS] ?: setOf(AvatarBadge.SPARK.id))
+                .map { AvatarBadge.fromId(it) }
+                .toSet()) + AvatarBadge.SPARK
+            val unlockedPalettes = ((prefs[Keys.UNLOCKED_PALETTES] ?: setOf(AccentPalette.OCEAN.id))
+                .map { AccentPalette.fromId(it) }
+                .toSet()) + AccentPalette.OCEAN
 
             PlayerProgress(
                 onboardingCompleted = prefs[Keys.ONBOARDING_DONE] ?: false,
@@ -79,6 +87,10 @@ class ProgressRepository(private val context: Context) {
                 bestScores = bests,
                 playedModes = played,
                 unlockedAchievements = achievements,
+                unlockedAvatars = unlockedAvatars,
+                selectedAvatar = AvatarBadge.fromId(prefs[Keys.SELECTED_AVATAR] ?: AvatarBadge.SPARK.id),
+                unlockedPalettes = unlockedPalettes,
+                selectedPalette = AccentPalette.fromId(prefs[Keys.SELECTED_PALETTE] ?: AccentPalette.OCEAN.id),
                 themeMode = AppThemeMode.fromId(prefs[Keys.THEME_MODE] ?: AppThemeMode.SYSTEM.id),
                 language = AppLanguage.fromCode(prefs[Keys.LANGUAGE] ?: AppLanguage.ENGLISH.code),
                 soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
@@ -98,6 +110,10 @@ class ProgressRepository(private val context: Context) {
             prefs[Keys.LAST_DAILY_DATE] = progress.lastDailyDate
             prefs[Keys.PLAYED_MODES] = progress.playedModes.map { it.id }.toSet()
             prefs[Keys.ACHIEVEMENTS] = progress.unlockedAchievements.map { it.id }.toSet()
+            prefs[Keys.UNLOCKED_AVATARS] = progress.unlockedAvatars.map { it.id }.toSet()
+            prefs[Keys.SELECTED_AVATAR] = progress.selectedAvatar.id
+            prefs[Keys.UNLOCKED_PALETTES] = progress.unlockedPalettes.map { it.id }.toSet()
+            prefs[Keys.SELECTED_PALETTE] = progress.selectedPalette.id
             prefs[Keys.THEME_MODE] = progress.themeMode.id
             prefs[Keys.LANGUAGE] = progress.language.code
             prefs[Keys.SOUND_ENABLED] = progress.soundEnabled
@@ -139,6 +155,10 @@ class ProgressRepository(private val context: Context) {
             prefs[Keys.LAST_DAILY_DATE] = ""
             prefs[Keys.PLAYED_MODES] = emptySet()
             prefs[Keys.ACHIEVEMENTS] = emptySet()
+            prefs[Keys.UNLOCKED_AVATARS] = setOf(AvatarBadge.SPARK.id)
+            prefs[Keys.SELECTED_AVATAR] = AvatarBadge.SPARK.id
+            prefs[Keys.UNLOCKED_PALETTES] = setOf(AccentPalette.OCEAN.id)
+            prefs[Keys.SELECTED_PALETTE] = AccentPalette.OCEAN.id
             for (mode in GameMode.entries) {
                 prefs[Keys.bestScoreKey(mode)] = 0
             }

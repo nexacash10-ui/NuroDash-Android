@@ -10,8 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.nurodash.braingame.R
+import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AchievementId
 import com.nurodash.braingame.domain.AppLanguage
+import com.nurodash.braingame.domain.AvatarBadge
 import com.nurodash.braingame.domain.ColorChoice
 import com.nurodash.braingame.domain.GameMode
 import java.util.Locale
@@ -48,22 +50,22 @@ fun tr(@StringRes resId: Int, vararg args: Any): String {
 fun GameMode.titleRes(): Int = when (this) {
     GameMode.MIX_RELAY -> R.string.mode_mix_relay
     GameMode.QUICK_MATH -> R.string.mode_quick_math
+    GameMode.NUMBER_POP -> R.string.mode_number_pop
+    GameMode.ODD_ONE_OUT -> R.string.mode_odd_one_out
+    GameMode.COLOR_TRAP -> R.string.mode_color_trap
     GameMode.MEMORY_FLASH -> R.string.mode_memory_flash
     GameMode.REFLEX_RUSH -> R.string.mode_reflex_rush
-    GameMode.COLOR_TRAP -> R.string.mode_color_trap
-    GameMode.ODD_ONE_OUT -> R.string.mode_odd_one_out
-    GameMode.PATTERN_MASTER -> R.string.mode_pattern_master
 }
 
 @StringRes
 fun GameMode.descRes(): Int = when (this) {
     GameMode.MIX_RELAY -> R.string.mode_mix_relay_desc
     GameMode.QUICK_MATH -> R.string.mode_quick_math_desc
+    GameMode.NUMBER_POP -> R.string.mode_number_pop_desc
+    GameMode.ODD_ONE_OUT -> R.string.mode_odd_one_out_desc
+    GameMode.COLOR_TRAP -> R.string.mode_color_trap_desc
     GameMode.MEMORY_FLASH -> R.string.mode_memory_flash_desc
     GameMode.REFLEX_RUSH -> R.string.mode_reflex_rush_desc
-    GameMode.COLOR_TRAP -> R.string.mode_color_trap_desc
-    GameMode.ODD_ONE_OUT -> R.string.mode_odd_one_out_desc
-    GameMode.PATTERN_MASTER -> R.string.mode_pattern_master_desc
 }
 
 @StringRes
@@ -72,6 +74,23 @@ fun ColorChoice.nameRes(): Int = when (this) {
     ColorChoice.BLUE -> R.string.color_blue
     ColorChoice.GREEN -> R.string.color_green
     ColorChoice.AMBER -> R.string.color_amber
+}
+
+@StringRes
+fun AvatarBadge.nameRes(): Int = when (this) {
+    AvatarBadge.SPARK -> R.string.avatar_spark
+    AvatarBadge.FOX -> R.string.avatar_fox
+    AvatarBadge.ROCKET -> R.string.avatar_rocket
+    AvatarBadge.LION -> R.string.avatar_lion
+    AvatarBadge.CROWN -> R.string.avatar_crown
+}
+
+@StringRes
+fun AccentPalette.nameRes(): Int = when (this) {
+    AccentPalette.OCEAN -> R.string.palette_ocean
+    AccentPalette.EMERALD -> R.string.palette_emerald
+    AccentPalette.SUNSET -> R.string.palette_sunset
+    AccentPalette.AMETHYST -> R.string.palette_amethyst
 }
 
 @StringRes

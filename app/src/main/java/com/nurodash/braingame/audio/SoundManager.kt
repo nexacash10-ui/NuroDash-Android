@@ -22,7 +22,7 @@ class SoundManager(context: Context) {
             .build()
 
         soundPool = SoundPool.Builder()
-            .setMaxStreams(4)
+            .setMaxStreams(5)
             .setAudioAttributes(attributes)
             .build()
 
@@ -42,11 +42,11 @@ class SoundManager(context: Context) {
     }
 
     fun playCombo(enabled: Boolean) {
-        if (enabled && !released) soundPool.play(sfxCombo, 0.9f, 0.9f, 1, 0, 1.0f)
+        if (enabled && !released) soundPool.play(sfxCombo, 0.92f, 0.92f, 1, 0, 1.0f)
     }
 
     fun playTick(enabled: Boolean) {
-        if (enabled && !released) soundPool.play(sfxTick, 0.5f, 0.5f, 1, 0, 1.0f)
+        if (enabled && !released) soundPool.play(sfxTick, 0.52f, 0.52f, 1, 0, 1.0f)
     }
 
     fun playFinish(enabled: Boolean) {

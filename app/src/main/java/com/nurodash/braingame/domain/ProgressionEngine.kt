@@ -43,20 +43,17 @@ object ProgressionEngine {
 
     fun calculateXpReward(score: Int, correctCount: Int, isPractice: Boolean, isDaily: Boolean): Int {
         if (correctCount <= 0 && score <= 0) return if (isPractice) 5 else 10
-        val base = (score / 18) + (correctCount * 3)
-        val raw = if (isPractice) (base / 2).coerceAtLeast(5) else base.coerceAtLeast(15)
+        val base = (score / 16) + (correctCount * 3)
+        val raw = if (isPractice) (base / 2).coerceAtLeast(6) else base.coerceAtLeast(15)
         return if (isDaily) (raw * 1.25).toInt() else raw
     }
 
     fun calculateCoinsReward(score: Int, isPractice: Boolean, isDaily: Boolean): Int {
-        if (isPractice) return (score / 120).coerceIn(0, 10)
-        val base = (score / 40).coerceAtLeast(5)
-        return if (isDaily) base + 15 else base
+        if (isPractice) return (score / 100).coerceIn(2, 12)
+        val base = (score / 30).coerceAtLeast(10)
+        return if (isDaily) base + 20 else base
     }
 
-    /**
-     * Deterministic offline daily seed based strictly on YYYY-MM-DD calendar date.
-     */
     fun dailySeedForDate(isoDate: String): Long {
         var hash = 1125899906842597L
         for (ch in "NURODASH_DAILY_$isoDate") {
@@ -76,6 +73,30 @@ object ProgressionEngine {
         } catch (_: Exception) {
             1
         }
+    }
+
+    fun unlockOrSelectAvatar(current: PlayerProgress, badge: AvatarBadge): PlayerProgress {
+        if (badge in current.unlockedAvatars) {
+            return current.copy(selectedAvatar = badge)
+        }
+        if (current.coins < badge.cost) return current
+        return current.copy(
+            coins = current.coins - badge.cost,
+            unlockedAvatars = current.unlockedAvatars + badge,
+            selectedAvatar = badge
+        )
+    }
+
+    fun unlockOrSelectPalette(current: PlayerProgress, palette: AccentPalette): PlayerProgress {
+        if (palette in current.unlockedPalettes) {
+            return current.copy(selectedPalette = palette)
+        }
+        if (current.coins < palette.cost) return current
+        return current.copy(
+            coins = current.coins - palette.cost,
+            unlockedPalettes = current.unlockedPalettes + palette,
+            selectedPalette = palette
+        )
     }
 
     fun applySessionResult(

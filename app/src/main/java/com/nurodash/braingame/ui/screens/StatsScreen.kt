@@ -43,32 +43,22 @@ fun StatsScreen(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         item {
-            Text(
-                text = tr(R.string.stats_title),
-                style = MaterialTheme.typography.headlineMedium
-            )
+            Text(text = tr(R.string.stats_title), style = MaterialTheme.typography.headlineMedium)
         }
 
-        // Overview KPI 2x2 grid
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KpiCard(tr(R.string.stats_total_games), progress.totalGames.toString(), Modifier.weight(1f))
                     KpiCard(tr(R.string.stats_total_correct), progress.totalCorrect.toString(), Modifier.weight(1f))
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KpiCard(tr(R.string.stats_overall_accuracy), "${progress.overallAccuracyPercent}%", Modifier.weight(1f))
-                    KpiCard(tr(R.string.stats_daily_streak), progress.dailyStreak.toString(), Modifier.weight(1f))
+                    KpiCard(tr(R.string.stats_daily_streak), "🔥 ${progress.dailyStreak}", Modifier.weight(1f))
                 }
             }
         }
@@ -77,7 +67,7 @@ fun StatsScreen(
             Text(
                 text = tr(R.string.stats_best_scores),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 6.dp)
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
 
@@ -92,11 +82,11 @@ fun StatsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(text = tr(mode.titleRes()), style = MaterialTheme.typography.bodyLarge)
+                            Text(text = "${mode.emoji} ${tr(mode.titleRes())}", style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 text = (progress.bestScores[mode] ?: 0).toString(),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -109,7 +99,7 @@ fun StatsScreen(
             Text(
                 text = tr(R.string.stats_achievements),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 6.dp)
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
 
@@ -122,21 +112,18 @@ fun StatsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = if (unlocked) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,
                         contentDescription = null,
                         tint = if (unlocked) BrandEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text(
-                            text = tr(ach.titleRes()),
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Text(text = tr(ach.titleRes()), style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = tr(ach.descRes()),
@@ -157,18 +144,10 @@ private fun KpiCard(label: String, value: String, modifier: Modifier = Modifier)
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+        Column(modifier = Modifier.padding(13.dp)) {
+            Text(text = value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

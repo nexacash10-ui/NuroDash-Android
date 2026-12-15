@@ -51,25 +51,21 @@ fun SettingsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(
-                text = tr(R.string.settings_title),
-                style = MaterialTheme.typography.headlineMedium
-            )
+            Text(text = tr(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
         }
 
-        // Theme selection
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(14.dp)) {
                     Text(text = tr(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = progress.themeMode == AppThemeMode.SYSTEM,
@@ -91,15 +87,14 @@ fun SettingsScreen(
             }
         }
 
-        // Language selection (instant EN / BN toggle)
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(14.dp)) {
                     Text(text = tr(R.string.settings_language), style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FilterChip(
                             selected = progress.language == AppLanguage.ENGLISH,
@@ -116,13 +111,12 @@ fun SettingsScreen(
             }
         }
 
-        // Sound & Haptics switches
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingSwitchRow(
                         title = tr(R.string.settings_sound),
                         subtitle = tr(R.string.settings_sound_sub),
@@ -139,16 +133,15 @@ fun SettingsScreen(
             }
         }
 
-        // Privacy info card
         item {
             Card(
                 onClick = { showPrivacyDialog = true },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(text = tr(R.string.settings_privacy_title), style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = tr(R.string.settings_privacy_sub),
                         style = MaterialTheme.typography.bodyMedium,
@@ -158,20 +151,15 @@ fun SettingsScreen(
             }
         }
 
-        // Reset progress card
         item {
             Card(
                 onClick = { showResetDialog = true },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = BrandRose.copy(alpha = 0.1f))
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(
-                        text = tr(R.string.settings_reset),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = BrandRose
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(text = tr(R.string.settings_reset), style = MaterialTheme.typography.titleMedium, color = BrandRose)
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = tr(R.string.settings_reset_sub),
                         style = MaterialTheme.typography.bodyMedium,
@@ -188,9 +176,7 @@ fun SettingsScreen(
             title = { Text(tr(R.string.privacy_dialog_title)) },
             text = { Text(tr(R.string.privacy_dialog_body)) },
             confirmButton = {
-                Button(onClick = { showPrivacyDialog = false }) {
-                    Text(tr(R.string.dialog_ok))
-                }
+                Button(onClick = { showPrivacyDialog = false }) { Text(tr(R.string.dialog_ok)) }
             }
         )
     }
@@ -207,14 +193,10 @@ fun SettingsScreen(
                         onConfirmReset()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandRose)
-                ) {
-                    Text(tr(R.string.dialog_confirm_reset))
-                }
+                ) { Text(tr(R.string.dialog_confirm_reset)) }
             },
             dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text(tr(R.string.dialog_cancel))
-                }
+                TextButton(onClick = { showResetDialog = false }) { Text(tr(R.string.dialog_cancel)) }
             }
         )
     }
@@ -234,11 +216,7 @@ private fun SettingSwitchRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }

@@ -2,15 +2,16 @@ package com.nurodash.braingame.domain
 
 import kotlin.random.Random
 
-// 1. QUICK MATH (Super Easy & Friendly)
+// 1. QUICK MATH (Super Easy, Friendly Sums)
 data class MathPuzzle(
+    val id: Int,
     val expression: String,
     val correctAnswer: Int,
     val options: List<Int>
 )
 
 object QuickMathEngine {
-    fun generate(difficultyLevel: Int, random: Random = Random.Default): MathPuzzle {
+    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): MathPuzzle {
         val tier = difficultyLevel.coerceIn(1, 5)
         val opRoll = when (tier) {
             1 -> 0 // Easy addition only
@@ -22,27 +23,27 @@ object QuickMathEngine {
         val answer: Int
 
         when (opRoll) {
-            0 -> { // Simple Addition (e.g., 4 + 5)
+            0 -> {
                 val maxVal = 8 + tier * 2
                 val a = random.nextInt(2, maxVal)
                 val b = random.nextInt(1, maxVal)
                 expression = "$a + $b = ?"
                 answer = a + b
             }
-            1 -> { // Simple Subtraction (positive, easy)
+            1 -> {
                 val maxVal = 12 + tier * 2
                 val a = random.nextInt(6, maxVal)
                 val b = random.nextInt(1, minOf(a, 10))
                 expression = "$a − $b = ?"
                 answer = a - b
             }
-            2 -> { // Tiny Multiplication (2..5 tables only)
+            2 -> {
                 val a = random.nextInt(2, 6)
                 val b = random.nextInt(2, 6)
                 expression = "$a × $b = ?"
                 answer = a * b
             }
-            else -> { // Tiny Exact Division (2..5 tables only)
+            else -> {
                 val divisor = random.nextInt(2, 6)
                 val quotient = random.nextInt(2, 6)
                 val dividend = divisor * quotient
@@ -56,9 +57,7 @@ object QuickMathEngine {
         for (delta in offsets) {
             if (options.size >= 4) break
             val candidate = answer + delta
-            if (candidate >= 0 && candidate != answer) {
-                options.add(candidate)
-            }
+            if (candidate >= 0 && candidate != answer) options.add(candidate)
         }
         var fallback = 1
         while (options.size < 4) {
@@ -68,6 +67,7 @@ object QuickMathEngine {
         }
 
         return MathPuzzle(
+            id = puzzleId,
             expression = expression,
             correctAnswer = answer,
             options = options.toList().shuffled(random)
@@ -75,8 +75,129 @@ object QuickMathEngine {
     }
 }
 
-// 2. MEMORY FLASH (Always 3x3 Big Tiles, Short 3-5 Step Sequences)
+// 2. BUBBLE 1-2-3 (Super Popular Ascending Number Bubble Pop!)
+data class NumberPopPuzzle(
+    val id: Int,
+    val gridCells: List<Int?>, // 9 slots (3x3); null = empty spacer, Int = bubble number
+    val targetNumbers: List<Int> // e.g., [1, 2, 3, 4, 5, 6]
+)
+
+object NumberPopEngine {
+    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): NumberPopPuzzle {
+        val count = when {
+            difficultyLevel <= 1 -> 5
+            difficultyLevel <= 3 -> 6
+            else -> 7
+        }
+        val targets = (1..count).toList()
+        val slots = MutableList<Int?>(9) { null }
+        val positions = (0 until 9).shuffled(random).take(count)
+        positions.forEachIndexed { idx, slotIndex ->
+            slots[slotIndex] = targets[idx]
+        }
+        return NumberPopPuzzle(
+            id = puzzleId,
+            gridCells = slots,
+            targetNumbers = targets
+        )
+    }
+}
+
+// 3. EMOJI HUNT (Vivid 3x3 Odd One Out — Guaranteed Exactly 1 Unique Emoji!)
+data class OddOneOutPuzzle(
+    val id: Int,
+    val gridSize: Int,
+    val items: List<String>,
+    val oddIndex: Int
+)
+
+object OddOneOutEngine {
+    private val emojiPairs = listOf(
+        "🍎" to "🍓",
+        "😀" to "😎",
+        "🐶" to "🐱",
+        "⚽" to "🏀",
+        "🚗" to "🚕",
+        "🌙" to "☀️",
+        "🍕" to "🍔",
+        "🦋" to "🐝",
+        "🌸" to "🌻",
+        "🎈" to "🎁",
+        "🚀" to "✈️",
+        "💎" to "👑",
+        "🍉" to "🍍",
+        "🐼" to "🐨",
+        "⭐" to "🔥"
+    )
+
+    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): OddOneOutPuzzle {
+        val gridSize = 3
+        val count = gridSize * gridSize
+        val poolLimit = if (difficultyLevel <= 1) 8 else emojiPairs.size
+        val pair = emojiPairs[random.nextInt(poolLimit)]
+        val swap = random.nextBoolean()
+        val commonEmoji = if (swap) pair.first else pair.second
+        val uniqueEmoji = if (swap) pair.second else pair.first
+
+        val oddIndex = random.nextInt(count)
+        val items = List(count) { idx -> if (idx == oddIndex) uniqueEmoji else commonEmoji }
+        return OddOneOutPuzzle(
+            id = puzzleId,
+            gridSize = gridSize,
+            items = items,
+            oddIndex = oddIndex
+        )
+    }
+}
+
+// 4. COLOR POP (Friendly Accessible Color Match + Gentle Stroop Twist)
+enum class ColorTrapRule {
+    MATCH_INK_COLOR,
+    MATCH_WRITTEN_WORD
+}
+
+data class ColorTrapPuzzle(
+    val id: Int,
+    val wordChoice: ColorChoice,
+    val inkChoice: ColorChoice,
+    val rule: ColorTrapRule,
+    val options: List<ColorChoice>
+) {
+    val correctAnswer: ColorChoice
+        get() = when (rule) {
+            ColorTrapRule.MATCH_INK_COLOR -> inkChoice
+            ColorTrapRule.MATCH_WRITTEN_WORD -> wordChoice
+        }
+}
+
+object ColorTrapEngine {
+    fun generate(puzzleId: Int = 0, random: Random = Random.Default): ColorTrapPuzzle {
+        val all = ColorChoice.entries
+        val word = all[random.nextInt(all.size)]
+        val ink = if (random.nextFloat() < 0.45f) {
+            val others = all.filter { it != word }
+            others[random.nextInt(others.size)]
+        } else {
+            word
+        }
+        val rule = if (random.nextFloat() < 0.65f) {
+            ColorTrapRule.MATCH_INK_COLOR
+        } else {
+            ColorTrapRule.MATCH_WRITTEN_WORD
+        }
+        return ColorTrapPuzzle(
+            id = puzzleId,
+            wordChoice = word,
+            inkChoice = ink,
+            rule = rule,
+            options = all.shuffled(random)
+        )
+    }
+}
+
+// 5. MEMORY GLOW (Easy 3x3 Grid, 2 to 4 Glowing Tiles)
 data class MemoryPuzzle(
+    val id: Int,
     val gridSize: Int,
     val sequence: List<Int>
 ) {
@@ -84,13 +205,13 @@ data class MemoryPuzzle(
 }
 
 object MemoryFlashEngine {
-    fun generate(round: Int, random: Random = Random.Default): MemoryPuzzle {
+    fun generate(round: Int, puzzleId: Int = 0, random: Random = Random.Default): MemoryPuzzle {
         val gridSize = 3
         val totalCells = gridSize * gridSize
         val sequenceLength = when {
-            round <= 3 -> 3
-            round <= 6 -> 4
-            else -> 5
+            round <= 2 -> 2
+            round <= 5 -> 3
+            else -> 4
         }
         val seq = mutableListOf<Int>()
         repeat(sequenceLength) {
@@ -100,7 +221,7 @@ object MemoryFlashEngine {
             }
             seq.add(next)
         }
-        return MemoryPuzzle(gridSize = gridSize, sequence = seq)
+        return MemoryPuzzle(id = puzzleId, gridSize = gridSize, sequence = seq)
     }
 
     fun isStepCorrect(puzzle: MemoryPuzzle, stepIndex: Int, tappedCell: Int): Boolean {
@@ -109,10 +230,10 @@ object MemoryFlashEngine {
     }
 }
 
-// 3. REFLEX RUSH (Quick Pacing & Generous Scoring)
+// 6. SPEED TAP (Quick Pacing & Generous Reaction Scoring)
 object ReflexRushEngine {
     const val MIN_DELAY_MS = 650L
-    const val MAX_DELAY_MS = 1450L
+    const val MAX_DELAY_MS = 1400L
 
     fun nextDelayMs(random: Random = Random.Default): Long {
         return random.nextLong(MIN_DELAY_MS, MAX_DELAY_MS + 1)
@@ -130,194 +251,13 @@ object ReflexRushEngine {
     }
 }
 
-// 4. COLOR TRAP (Gentle Accessible Stroop)
-enum class ColorTrapRule {
-    MATCH_INK_COLOR,
-    MATCH_WRITTEN_WORD
-}
-
-data class ColorTrapPuzzle(
-    val wordChoice: ColorChoice,
-    val inkChoice: ColorChoice,
-    val rule: ColorTrapRule,
-    val options: List<ColorChoice>
-) {
-    val correctAnswer: ColorChoice
-        get() = when (rule) {
-            ColorTrapRule.MATCH_INK_COLOR -> inkChoice
-            ColorTrapRule.MATCH_WRITTEN_WORD -> wordChoice
-        }
-}
-
-object ColorTrapEngine {
-    fun generate(random: Random = Random.Default): ColorTrapPuzzle {
-        val all = ColorChoice.entries
-        val word = all[random.nextInt(all.size)]
-        // Gentle mix: 55% matching color & word, 45% classic Stroop trap
-        val ink = if (random.nextFloat() < 0.45f) {
-            val others = all.filter { it != word }
-            others[random.nextInt(others.size)]
-        } else {
-            word
-        }
-        val rule = if (random.nextFloat() < 0.65f) {
-            ColorTrapRule.MATCH_INK_COLOR
-        } else {
-            ColorTrapRule.MATCH_WRITTEN_WORD
-        }
-        return ColorTrapPuzzle(
-            wordChoice = word,
-            inkChoice = ink,
-            rule = rule,
-            options = all.shuffled(random)
-        )
-    }
-}
-
-// 5. ODD ONE OUT (Always 3x3 & Crystal-Clear Visual Pairs)
-data class OddOneOutPuzzle(
-    val gridSize: Int,
-    val items: List<String>,
-    val oddIndex: Int
-)
-
-object OddOneOutEngine {
-    private val symbolPairs = listOf(
-        "★" to "●",
-        "▲" to "■",
-        "♥" to "◆",
-        "X" to "O",
-        "☀" to "●",
-        "★" to "■",
-        "▲" to "●",
-        "♥" to "★",
-        "◆" to "○",
-        "A" to "O",
-        "1" to "8",
-        "+" to "●"
-    )
-
-    fun generate(difficultyLevel: Int, random: Random = Random.Default): OddOneOutPuzzle {
-        val gridSize = 3
-        val count = gridSize * gridSize
-        val poolSize = if (difficultyLevel <= 1) 6 else symbolPairs.size
-        val pair = symbolPairs[random.nextInt(poolSize)]
-        val swap = random.nextBoolean()
-        val commonSymbol = if (swap) pair.first else pair.second
-        val uniqueSymbol = if (swap) pair.second else pair.first
-
-        val oddIndex = random.nextInt(count)
-        val items = List(count) { idx ->
-            if (idx == oddIndex) uniqueSymbol else commonSymbol
-        }
-        return OddOneOutPuzzle(gridSize = gridSize, items = items, oddIndex = oddIndex)
-    }
-}
-
-// 6. PATTERN MASTER (Super Easy Counting & Obvious Symbol Patterns)
-data class PatternPuzzle(
-    val sequence: List<String>,
-    val correctAnswer: String,
-    val options: List<String>
-)
-
-object PatternMasterEngine {
-    private val twoSymbolCycles = listOf(
-        listOf("●", "▲"),
-        listOf("★", "◆"),
-        listOf("♥", "●"),
-        listOf("▲", "■")
-    )
-
-    private val threeSymbolCycles = listOf(
-        listOf("●", "▲", "■"),
-        listOf("★", "◆", "●")
-    )
-
-    fun generate(difficultyLevel: Int, random: Random = Random.Default): PatternPuzzle {
-        val tier = difficultyLevel.coerceIn(1, 5)
-        val type = if (tier == 1) {
-            if (random.nextBoolean()) 0 else 2
-        } else {
-            random.nextInt(4)
-        }
-        return when (type) {
-            0 -> generateEasyAdd(tier, random)
-            1 -> generateEasySubtract(random)
-            2 -> generateSymbolCycle(twoSymbolCycles, random)
-            else -> generateSymbolCycle(threeSymbolCycles, random)
-        }
-    }
-
-    private fun generateEasyAdd(tier: Int, random: Random): PatternPuzzle {
-        val steps = if (tier == 1) listOf(1, 2, 5) else listOf(1, 2, 3, 5, 10)
-        val step = steps[random.nextInt(steps.size)]
-        val start = random.nextInt(1, 15)
-        val nums = List(5) { i -> start + i * step }
-        return buildNumericPuzzle(nums.dropLast(1), nums.last(), step, random)
-    }
-
-    private fun generateEasySubtract(random: Random): PatternPuzzle {
-        val steps = listOf(1, 2, 5)
-        val step = steps[random.nextInt(steps.size)]
-        val start = random.nextInt(step * 4 + 2, step * 4 + 16)
-        val nums = List(5) { i -> start - i * step }
-        return buildNumericPuzzle(nums.dropLast(1), nums.last(), step, random)
-    }
-
-    private fun generateSymbolCycle(cycles: List<List<String>>, random: Random): PatternPuzzle {
-        val cycle = cycles[random.nextInt(cycles.size)]
-        val offset = random.nextInt(cycle.size)
-        val full = List(5) { i -> cycle[(offset + i) % cycle.size] }
-        val answer = full.last()
-        val optionPool = linkedSetOf(answer)
-        for (sym in listOf("●", "▲", "■", "★", "◆", "♥").shuffled(random)) {
-            if (optionPool.size >= 4) break
-            optionPool.add(sym)
-        }
-        return PatternPuzzle(
-            sequence = full.dropLast(1),
-            correctAnswer = answer,
-            options = optionPool.toList().shuffled(random)
-        )
-    }
-
-    private fun buildNumericPuzzle(
-        visible: List<Int>,
-        answer: Int,
-        scale: Int,
-        random: Random
-    ): PatternPuzzle {
-        val opts = linkedSetOf(answer)
-        val step = scale.coerceAtLeast(1)
-        val candidates = listOf(
-            answer + 1, answer - 1, answer + 2, answer - 2,
-            answer + step, answer - step, answer + 3, answer + 5
-        ).shuffled(random)
-        for (c in candidates) {
-            if (opts.size >= 4) break
-            if (c >= 0 && c != answer) opts.add(c)
-        }
-        var extra = 1
-        while (opts.size < 4) {
-            opts.add(answer + extra)
-            extra++
-        }
-        return PatternPuzzle(
-            sequence = visible.map { it.toString() },
-            correctAnswer = answer.toString(),
-            options = opts.map { it.toString() }.shuffled(random)
-        )
-    }
-}
-
 // 7. MIX RELAY COORDINATOR
 object MixRelayCoordinator {
     val relayRotation: List<GameMode> = listOf(
-        GameMode.QUICK_MATH,
-        GameMode.COLOR_TRAP,
         GameMode.ODD_ONE_OUT,
-        GameMode.PATTERN_MASTER,
+        GameMode.QUICK_MATH,
+        GameMode.NUMBER_POP,
+        GameMode.COLOR_TRAP,
         GameMode.REFLEX_RUSH,
         GameMode.MEMORY_FLASH
     )

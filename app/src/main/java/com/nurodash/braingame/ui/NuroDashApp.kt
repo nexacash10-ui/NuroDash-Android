@@ -2,6 +2,7 @@ package com.nurodash.braingame.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
@@ -29,12 +30,14 @@ import com.nurodash.braingame.ui.screens.ModeIntroScreen
 import com.nurodash.braingame.ui.screens.OnboardingScreen
 import com.nurodash.braingame.ui.screens.ResultsScreen
 import com.nurodash.braingame.ui.screens.SettingsScreen
+import com.nurodash.braingame.ui.screens.ShopScreen
 import com.nurodash.braingame.ui.screens.StatsScreen
 import com.nurodash.braingame.ui.theme.NuroDashTheme
 
 private object Routes {
     const val HOME = "home"
     const val STATS = "stats"
+    const val SHOP = "shop"
     const val SETTINGS = "settings"
     const val INTRO = "intro/{modeId}"
     const val PLAY = "play"
@@ -49,7 +52,10 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
     val gameState by viewModel.gameState.collectAsState()
     val lastSummary by viewModel.lastSummary.collectAsState()
 
-    NuroDashTheme(themeMode = progress.themeMode) {
+    NuroDashTheme(
+        themeMode = progress.themeMode,
+        accentPalette = progress.selectedPalette
+    ) {
         ProvideLocalizedLanguage(language = progress.language) {
             if (!progress.onboardingCompleted) {
                 Scaffold { innerPadding ->
@@ -62,7 +68,7 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                 val navController = rememberNavController()
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route
-                val showBottomBar = currentRoute in listOf(Routes.HOME, Routes.STATS, Routes.SETTINGS)
+                val showBottomBar = currentRoute in listOf(Routes.HOME, Routes.STATS, Routes.SHOP, Routes.SETTINGS)
 
                 Scaffold(
                     bottomBar = {
@@ -91,6 +97,17 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                                     label = { Text(tr(R.string.nav_stats)) }
                                 )
                                 NavigationBarItem(
+                                    selected = currentRoute == Routes.SHOP,
+                                    onClick = {
+                                        navController.navigate(Routes.SHOP) {
+                                            popUpTo(Routes.HOME) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    icon = { Icon(Icons.Rounded.CardGiftcard, contentDescription = null) },
+                                    label = { Text(tr(R.string.nav_shop)) }
+                                )
+                                NavigationBarItem(
                                     selected = currentRoute == Routes.SETTINGS,
                                     onClick = {
                                         navController.navigate(Routes.SETTINGS) {
@@ -114,15 +131,9 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                             HomeScreen(
                                 progress = progress,
                                 todayIso = viewModel.todayIso(),
-                                onSelectMode = { mode ->
-                                    navController.navigate(Routes.intro(mode))
-                                },
+                                onSelectMode = { mode -> navController.navigate(Routes.intro(mode)) },
                                 onStartDaily = {
-                                    viewModel.startSession(
-                                        mode = GameMode.MIX_RELAY,
-                                        isPractice = false,
-                                        isDaily = true
-                                    )
+                                    viewModel.startSession(GameMode.MIX_RELAY, isPractice = false, isDaily = true)
                                     navController.navigate(Routes.PLAY)
                                 }
                             )
@@ -130,6 +141,14 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
 
                         composable(Routes.STATS) {
                             StatsScreen(progress = progress)
+                        }
+
+                        composable(Routes.SHOP) {
+                            ShopScreen(
+                                progress = progress,
+                                onSelectAvatar = viewModel::unlockOrSelectAvatar,
+                                onSelectPalette = viewModel::unlockOrSelectPalette
+                            )
                         }
 
                         composable(Routes.SETTINGS) {
@@ -167,9 +186,9 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                                 state = gameState,
                                 hapticsEnabled = progress.hapticsEnabled,
                                 onMathAnswer = viewModel::submitMathAnswer,
-                                onColorAnswer = viewModel::submitColorTrapAnswer,
+                                onNumberBubbleTap = viewModel::submitNumberBubbleTap,
                                 onOddOneOutTap = viewModel::submitOddOneOutTap,
-                                onPatternAnswer = viewModel::submitPatternAnswer,
+                                onColorAnswer = viewModel::submitColorTrapAnswer,
                                 onMemoryTap = viewModel::submitMemoryCellTap,
                                 onReflexTap = viewModel::submitReflexTap,
                                 onPause = viewModel::pauseGame,

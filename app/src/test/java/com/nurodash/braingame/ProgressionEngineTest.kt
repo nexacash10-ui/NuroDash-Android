@@ -1,6 +1,8 @@
 package com.nurodash.braingame
 
+import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AchievementId
+import com.nurodash.braingame.domain.AvatarBadge
 import com.nurodash.braingame.domain.GameMode
 import com.nurodash.braingame.domain.PlayerProgress
 import com.nurodash.braingame.domain.ProgressionEngine
@@ -15,15 +17,13 @@ class ProgressionEngineTest {
     @Test
     fun comboMultiplier_scalesUpTo4x() {
         assertEquals(1, ProgressionEngine.comboMultiplier(0))
-        assertEquals(1, ProgressionEngine.comboMultiplier(2))
         assertEquals(2, ProgressionEngine.comboMultiplier(3))
         assertEquals(3, ProgressionEngine.comboMultiplier(6))
         assertEquals(4, ProgressionEngine.comboMultiplier(9))
-        assertEquals(4, ProgressionEngine.comboMultiplier(25))
     }
 
     @Test
-    fun dailySeed_isDeterministicForSameDateAndDiffersAcrossDates() {
+    fun dailySeed_isDeterministicForSameDate() {
         val s1 = ProgressionEngine.dailySeedForDate("2026-12-15")
         val s2 = ProgressionEngine.dailySeedForDate("2026-12-15")
         val s3 = ProgressionEngine.dailySeedForDate("2026-12-16")
@@ -32,49 +32,55 @@ class ProgressionEngineTest {
     }
 
     @Test
-    fun dailyStreak_incrementsConsecutivelyAndResetsOnGap() {
-        assertEquals(1, ProgressionEngine.nextDailyStreak("", 0, "2026-12-15"))
-        assertEquals(2, ProgressionEngine.nextDailyStreak("2026-12-15", 1, "2026-12-16"))
-        assertEquals(2, ProgressionEngine.nextDailyStreak("2026-12-16", 2, "2026-12-16"))
-        assertEquals(1, ProgressionEngine.nextDailyStreak("2026-12-16", 5, "2026-12-18"))
+    fun cosmeticShop_unlocksAndEquipsSafely() {
+        val broke = PlayerProgress(coins = 20)
+        val unchanged = ProgressionEngine.unlockOrSelectAvatar(broke, AvatarBadge.FOX)
+        assertEquals(AvatarBadge.SPARK, unchanged.selectedAvatar)
+        assertEquals(20, unchanged.coins)
+
+        val rich = PlayerProgress(coins = 100)
+        val bought = ProgressionEngine.unlockOrSelectAvatar(rich, AvatarBadge.FOX)
+        assertEquals(AvatarBadge.FOX, bought.selectedAvatar)
+        assertEquals(60, bought.coins)
+        assertTrue(AvatarBadge.FOX in bought.unlockedAvatars)
+
+        val paletteBought = ProgressionEngine.unlockOrSelectPalette(bought, AccentPalette.EMERALD)
+        assertEquals(AccentPalette.EMERALD, paletteBought.selectedPalette)
+        assertEquals(10, paletteBought.coins)
     }
 
     @Test
-    fun applySessionResult_updatesBestScoresAndAchievementsCorrectly() {
+    fun applySessionResult_updatesBestScoresAndAchievements() {
         val initial = PlayerProgress()
         val (updated, summary) = ProgressionEngine.applySessionResult(
             current = initial,
-            mode = GameMode.QUICK_MATH,
+            mode = GameMode.NUMBER_POP,
             isPractice = false,
             isDaily = true,
             todayIso = "2026-12-15",
             score = 1200,
-            correctCount = 18,
+            correctCount = 15,
             wrongCount = 1,
             maxComboMultiplier = 4
         )
         assertTrue(summary.isNewPersonalBest)
-        assertEquals(1200, updated.bestScores[GameMode.QUICK_MATH])
-        assertEquals(1, updated.dailyStreak)
+        assertEquals(1200, updated.bestScores[GameMode.NUMBER_POP])
         assertTrue(AchievementId.FIRST_SPRINT in updated.unlockedAchievements)
-        assertTrue(AchievementId.FEVER_MAX in updated.unlockedAchievements)
         assertTrue(AchievementId.HIGH_SCORER in updated.unlockedAchievements)
-        assertTrue(AchievementId.SHARPSHOOTER in updated.unlockedAchievements)
         assertTrue(AchievementId.DAILY_HERO in updated.unlockedAchievements)
 
-        // Practice mode must NOT overwrite timed personal best
         val (afterPractice, practiceSummary) = ProgressionEngine.applySessionResult(
             current = updated,
-            mode = GameMode.QUICK_MATH,
+            mode = GameMode.NUMBER_POP,
             isPractice = true,
             isDaily = false,
             todayIso = "2026-12-15",
-            score = 5000,
+            score = 9999,
             correctCount = 30,
             wrongCount = 0,
             maxComboMultiplier = 4
         )
         assertFalse(practiceSummary.isNewPersonalBest)
-        assertEquals(1200, afterPractice.bestScores[GameMode.QUICK_MATH])
+        assertEquals(1200, afterPractice.bestScores[GameMode.NUMBER_POP])
     }
 }

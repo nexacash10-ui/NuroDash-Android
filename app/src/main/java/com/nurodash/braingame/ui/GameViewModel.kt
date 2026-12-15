@@ -6,8 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nurodash.braingame.audio.SoundManager
 import com.nurodash.braingame.data.ProgressRepository
+import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AppLanguage
 import com.nurodash.braingame.domain.AppThemeMode
+import com.nurodash.braingame.domain.AvatarBadge
 import com.nurodash.braingame.domain.ColorChoice
 import com.nurodash.braingame.domain.ColorTrapEngine
 import com.nurodash.braingame.domain.ColorTrapPuzzle
@@ -17,10 +19,10 @@ import com.nurodash.braingame.domain.MathPuzzle
 import com.nurodash.braingame.domain.MemoryFlashEngine
 import com.nurodash.braingame.domain.MemoryPuzzle
 import com.nurodash.braingame.domain.MixRelayCoordinator
+import com.nurodash.braingame.domain.NumberPopEngine
+import com.nurodash.braingame.domain.NumberPopPuzzle
 import com.nurodash.braingame.domain.OddOneOutEngine
 import com.nurodash.braingame.domain.OddOneOutPuzzle
-import com.nurodash.braingame.domain.PatternMasterEngine
-import com.nurodash.braingame.domain.PatternPuzzle
 import com.nurodash.braingame.domain.PlayerProgress
 import com.nurodash.braingame.domain.ProgressionEngine
 import com.nurodash.braingame.domain.QuickMathEngine
@@ -51,7 +53,7 @@ enum class AnswerFeedback {
 
 data class ActiveGameState(
     val rootMode: GameMode = GameMode.MIX_RELAY,
-    val currentSubMode: GameMode = GameMode.QUICK_MATH,
+    val currentSubMode: GameMode = GameMode.ODD_ONE_OUT,
     val isPractice: Boolean = false,
     val isDaily: Boolean = false,
     val isPaused: Boolean = false,
@@ -63,19 +65,25 @@ data class ActiveGameState(
     val currentStreak: Int = 0,
     val maxComboMultiplier: Int = 1,
     val feedback: AnswerFeedback = AnswerFeedback.NONE,
+    val popupEventId: Int = 0,
+    val popupText: String = "",
+    val popupPositive: Boolean = true,
     val relayBannerMode: GameMode? = null,
     // Puzzles
     val mathPuzzle: MathPuzzle? = null,
-    val colorTrapPuzzle: ColorTrapPuzzle? = null,
+    val numberPopPuzzle: NumberPopPuzzle? = null,
+    val numberPopNextIndex: Int = 0,
+    val numberPopPopped: Set<Int> = emptySet(),
     val oddOneOutPuzzle: OddOneOutPuzzle? = null,
-    val patternPuzzle: PatternPuzzle? = null,
-    // Memory Flash state
+    val colorTrapPuzzle: ColorTrapPuzzle? = null,
+    // Memory Glow state
     val memoryPuzzle: MemoryPuzzle? = null,
     val memoryHighlightedCell: Int? = null,
     val memoryIsShowing: Boolean = false,
     val memoryInputStep: Int = 0,
+    val memoryTappedCells: Set<Int> = emptySet(),
     val memoryRound: Int = 1,
-    // Reflex Rush state
+    // Speed Tap state
     val reflexPhase: ReflexPhase = ReflexPhase.WAITING,
     val reflexReadyTimestampMs: Long = 0L,
     val reflexLastReactionMs: Long? = null
@@ -105,10 +113,11 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     private var feedbackJob: Job? = null
     private var sessionRandom: Random = Random.Default
     private var lastTapElapsedMs: Long = 0L
+    private var puzzleCounter: Int = 0
 
     fun todayIso(): String = LocalDate.now().toString()
 
-    // Settings & Onboarding actions
+    // Settings, Onboarding & Cosmetic Shop actions
     fun completeOnboarding() = viewModelScope.launch { repository.setOnboardingCompleted() }
     fun setTheme(mode: AppThemeMode) = viewModelScope.launch { repository.setThemeMode(mode) }
     fun setLanguage(lang: AppLanguage) = viewModelScope.launch { repository.setLanguage(lang) }
@@ -116,13 +125,28 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     fun setHapticsEnabled(enabled: Boolean) = viewModelScope.launch { repository.setHapticsEnabled(enabled) }
     fun resetProgress() = viewModelScope.launch { repository.resetGameProgressKeepSettings() }
 
+    fun unlockOrSelectAvatar(badge: AvatarBadge) = viewModelScope.launch {
+        val current = progress.value
+        val updated = ProgressionEngine.unlockOrSelectAvatar(current, badge)
+        if (updated != current) {
+            soundManager.playCombo(current.soundEnabled)
+            repository.saveProgress(updated)
+        }
+    }
+
+    fun unlockOrSelectPalette(palette: AccentPalette) = viewModelScope.launch {
+        val current = progress.value
+        val updated = ProgressionEngine.unlockOrSelectPalette(current, palette)
+        if (updated != current) {
+            soundManager.playCombo(current.soundEnabled)
+            repository.saveProgress(updated)
+        }
+    }
+
     fun startSession(mode: GameMode, isPractice: Boolean, isDaily: Boolean) {
         cancelAllJobs()
-        val seed = if (isDaily) {
-            ProgressionEngine.dailySeedForDate(todayIso())
-        } else {
-            System.nanoTime()
-        }
+        puzzleCounter = 0
+        val seed = if (isDaily) ProgressionEngine.dailySeedForDate(todayIso()) else System.nanoTime()
         sessionRandom = Random(seed)
         val initialSubMode = if (mode == GameMode.MIX_RELAY) {
             MixRelayCoordinator.activeSubModeForCorrectCount(0)
@@ -142,9 +166,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         )
 
         loadNextPuzzle(initialSubMode, difficultyLevel = 1, memoryRound = 1)
-        if (!isPractice) {
-            startCountdownTimer()
-        }
+        if (!isPractice) startCountdownTimer()
     }
 
     fun pauseGame() {
@@ -159,9 +181,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         val st = _gameState.value
         if (st.isFinished || !st.isPaused) return
         _gameState.update { it.copy(isPaused = false) }
-        if (!st.isPractice) {
-            startCountdownTimer()
-        }
+        if (!st.isPractice) startCountdownTimer()
         when (st.currentSubMode) {
             GameMode.MEMORY_FLASH -> st.memoryPuzzle?.let { playMemorySequence(it) }
             GameMode.REFLEX_RUSH -> scheduleReflexTrigger()
@@ -170,10 +190,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun finishPracticeNow() {
-        val st = _gameState.value
-        if (!st.isFinished) {
-            completeSession()
-        }
+        if (!_gameState.value.isFinished) completeSession()
     }
 
     fun abortSession() {
@@ -188,9 +205,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                 val st = _gameState.value
                 if (st.isPaused || st.isFinished) break
                 val nextSec = st.timeLeftSeconds - 1
-                if (nextSec in 1..5) {
-                    soundManager.playTick(progress.value.soundEnabled)
-                }
+                if (nextSec in 1..5) soundManager.playTick(progress.value.soundEnabled)
                 if (nextSec <= 0) {
                     _gameState.update { it.copy(timeLeftSeconds = 0) }
                     completeSession()
@@ -202,9 +217,9 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun canAcceptTap(): Boolean {
+    private fun canAcceptTap(minGapMs: Long = 95L): Boolean {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastTapElapsedMs < 110L) return false
+        if (now - lastTapElapsedMs < minGapMs) return false
         lastTapElapsedMs = now
         val st = _gameState.value
         return !st.isPaused && !st.isFinished
@@ -218,22 +233,51 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         handleAnswerOutcome(selected == puzzle.correctAnswer, basePoints = 50)
     }
 
-    fun submitColorTrapAnswer(selected: ColorChoice) {
-        if (!canAcceptTap()) return
-        val puzzle = _gameState.value.colorTrapPuzzle ?: return
-        handleAnswerOutcome(selected == puzzle.correctAnswer, basePoints = 55)
+    fun submitNumberBubbleTap(tappedNumber: Int) {
+        if (!canAcceptTap(65L)) return
+        val st = _gameState.value
+        val puzzle = st.numberPopPuzzle ?: return
+        if (st.numberPopNextIndex !in puzzle.targetNumbers.indices) return
+        val expected = puzzle.targetNumbers[st.numberPopNextIndex]
+        if (tappedNumber == expected) {
+            val nextIdx = st.numberPopNextIndex + 1
+            if (nextIdx >= puzzle.targetNumbers.size) {
+                handleAnswerOutcome(isCorrect = true, basePoints = 85)
+            } else {
+                soundManager.playTick(progress.value.soundEnabled)
+                _gameState.update {
+                    it.copy(
+                        numberPopNextIndex = nextIdx,
+                        numberPopPopped = it.numberPopPopped + tappedNumber
+                    )
+                }
+            }
+        } else {
+            soundManager.playWrong(progress.value.soundEnabled)
+            _gameState.update {
+                it.copy(
+                    wrongCount = it.wrongCount + 1,
+                    currentStreak = 0,
+                    feedback = AnswerFeedback.WRONG,
+                    popupEventId = it.popupEventId + 1,
+                    popupText = "Oops!",
+                    popupPositive = false
+                )
+            }
+            scheduleFeedbackReset()
+        }
     }
 
     fun submitOddOneOutTap(index: Int) {
         if (!canAcceptTap()) return
         val puzzle = _gameState.value.oddOneOutPuzzle ?: return
-        handleAnswerOutcome(index == puzzle.oddIndex, basePoints = 60)
+        handleAnswerOutcome(index == puzzle.oddIndex, basePoints = 55)
     }
 
-    fun submitPatternAnswer(selected: String) {
+    fun submitColorTrapAnswer(selected: ColorChoice) {
         if (!canAcceptTap()) return
-        val puzzle = _gameState.value.patternPuzzle ?: return
-        handleAnswerOutcome(selected == puzzle.correctAnswer, basePoints = 65)
+        val puzzle = _gameState.value.colorTrapPuzzle ?: return
+        handleAnswerOutcome(selected == puzzle.correctAnswer, basePoints = 55)
     }
 
     fun submitMemoryCellTap(cellIndex: Int) {
@@ -247,12 +291,16 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         }
         val nextStep = st.memoryInputStep + 1
         if (nextStep >= puzzle.sequence.size) {
-            // Whole sequence reproduced!
             _gameState.update { it.copy(memoryRound = it.memoryRound + 1) }
             handleAnswerOutcome(isCorrect = true, basePoints = 85)
         } else {
             soundManager.playTick(progress.value.soundEnabled)
-            _gameState.update { it.copy(memoryInputStep = nextStep) }
+            _gameState.update {
+                it.copy(
+                    memoryInputStep = nextStep,
+                    memoryTappedCells = it.memoryTappedCells + cellIndex
+                )
+            }
         }
     }
 
@@ -261,7 +309,6 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         if (st.isPaused || st.isFinished) return
         when (st.reflexPhase) {
             ReflexPhase.WAITING -> {
-                // Premature tap penalty
                 modeEffectJob?.cancel()
                 soundManager.playWrong(progress.value.soundEnabled)
                 _gameState.update {
@@ -269,12 +316,15 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                         wrongCount = it.wrongCount + 1,
                         currentStreak = 0,
                         reflexPhase = ReflexPhase.TOO_EARLY,
-                        feedback = AnswerFeedback.WRONG
+                        feedback = AnswerFeedback.WRONG,
+                        popupEventId = it.popupEventId + 1,
+                        popupText = "Too Early!",
+                        popupPositive = false
                     )
                 }
                 scheduleFeedbackReset()
                 modeEffectJob = viewModelScope.launch {
-                    delay(750L)
+                    delay(650L)
                     if (!_gameState.value.isPaused && !_gameState.value.isFinished) {
                         scheduleReflexTrigger()
                     }
@@ -301,11 +351,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
             val gained = ProgressionEngine.calculatePoints(basePoints, st.currentStreak)
             val newCorrect = st.correctCount + 1
 
-            if (newMult > prevMult) {
-                soundManager.playCombo(soundOn)
-            } else {
-                soundManager.playCorrect(soundOn)
-            }
+            if (newMult > prevMult) soundManager.playCombo(soundOn) else soundManager.playCorrect(soundOn)
 
             val nextSubMode = if (st.rootMode == GameMode.MIX_RELAY) {
                 MixRelayCoordinator.activeSubModeForCorrectCount(newCorrect)
@@ -313,6 +359,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                 st.currentSubMode
             }
             val switchedMode = st.rootMode == GameMode.MIX_RELAY && nextSubMode != st.currentSubMode
+            val popupMsg = if (newMult > prevMult) "+$gained 🔥 x$newMult" else "+$gained"
 
             _gameState.update {
                 it.copy(
@@ -322,11 +369,14 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                     maxComboMultiplier = maxOf(it.maxComboMultiplier, newMult),
                     currentSubMode = nextSubMode,
                     feedback = AnswerFeedback.CORRECT,
+                    popupEventId = it.popupEventId + 1,
+                    popupText = popupMsg,
+                    popupPositive = true,
                     relayBannerMode = if (switchedMode) nextSubMode else null
                 )
             }
             scheduleFeedbackReset()
-            val difficulty = (1 + newCorrect / 4).coerceAtMost(5)
+            val difficulty = (1 + newCorrect / 5).coerceAtMost(5)
             loadNextPuzzle(nextSubMode, difficultyLevel = difficulty, memoryRound = _gameState.value.memoryRound)
         } else {
             soundManager.playWrong(soundOn)
@@ -334,66 +384,82 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                 it.copy(
                     wrongCount = it.wrongCount + 1,
                     currentStreak = 0,
-                    feedback = AnswerFeedback.WRONG
+                    feedback = AnswerFeedback.WRONG,
+                    popupEventId = it.popupEventId + 1,
+                    popupText = "Miss!",
+                    popupPositive = false
                 )
             }
             scheduleFeedbackReset()
-            val difficulty = (1 + st.correctCount / 4).coerceAtMost(5)
+            val difficulty = (1 + st.correctCount / 5).coerceAtMost(5)
             loadNextPuzzle(st.currentSubMode, difficultyLevel = difficulty, memoryRound = st.memoryRound)
         }
     }
 
     private fun loadNextPuzzle(subMode: GameMode, difficultyLevel: Int, memoryRound: Int) {
         modeEffectJob?.cancel()
+        puzzleCounter++
+        val pid = puzzleCounter
         when (subMode) {
             GameMode.QUICK_MATH -> {
-                val p = QuickMathEngine.generate(difficultyLevel, sessionRandom)
+                val p = QuickMathEngine.generate(difficultyLevel, pid, sessionRandom)
                 _gameState.update { it.copy(mathPuzzle = p) }
             }
-            GameMode.COLOR_TRAP -> {
-                val p = ColorTrapEngine.generate(sessionRandom)
-                _gameState.update { it.copy(colorTrapPuzzle = p) }
+            GameMode.NUMBER_POP -> {
+                val p = NumberPopEngine.generate(difficultyLevel, pid, sessionRandom)
+                _gameState.update {
+                    it.copy(
+                        numberPopPuzzle = p,
+                        numberPopNextIndex = 0,
+                        numberPopPopped = emptySet()
+                    )
+                }
             }
             GameMode.ODD_ONE_OUT -> {
-                val p = OddOneOutEngine.generate(difficultyLevel, sessionRandom)
+                val p = OddOneOutEngine.generate(difficultyLevel, pid, sessionRandom)
                 _gameState.update { it.copy(oddOneOutPuzzle = p) }
             }
-            GameMode.PATTERN_MASTER -> {
-                val p = PatternMasterEngine.generate(difficultyLevel, sessionRandom)
-                _gameState.update { it.copy(patternPuzzle = p) }
+            GameMode.COLOR_TRAP -> {
+                val p = ColorTrapEngine.generate(pid, sessionRandom)
+                _gameState.update { it.copy(colorTrapPuzzle = p) }
             }
             GameMode.MEMORY_FLASH -> {
-                val p = MemoryFlashEngine.generate(memoryRound, sessionRandom)
+                val p = MemoryFlashEngine.generate(memoryRound, pid, sessionRandom)
                 _gameState.update {
                     it.copy(
                         memoryPuzzle = p,
                         memoryInputStep = 0,
+                        memoryTappedCells = emptySet(),
                         memoryIsShowing = true,
                         memoryHighlightedCell = null
                     )
                 }
                 playMemorySequence(p)
             }
-            GameMode.REFLEX_RUSH -> {
-                scheduleReflexTrigger()
-            }
-            GameMode.MIX_RELAY -> {
-                loadNextPuzzle(GameMode.QUICK_MATH, difficultyLevel, memoryRound)
-            }
+            GameMode.REFLEX_RUSH -> scheduleReflexTrigger()
+            GameMode.MIX_RELAY -> loadNextPuzzle(GameMode.ODD_ONE_OUT, difficultyLevel, memoryRound)
         }
     }
 
     private fun playMemorySequence(puzzle: MemoryPuzzle) {
         modeEffectJob?.cancel()
         modeEffectJob = viewModelScope.launch {
-            _gameState.update { it.copy(memoryIsShowing = true, memoryHighlightedCell = null, memoryInputStep = 0) }
-            delay(350L)
+            _gameState.update {
+                it.copy(
+                    memoryIsShowing = true,
+                    memoryHighlightedCell = null,
+                    memoryInputStep = 0,
+                    memoryTappedCells = emptySet()
+                )
+            }
+            delay(320L)
             for (cell in puzzle.sequence) {
                 if (_gameState.value.isPaused || _gameState.value.isFinished) return@launch
                 _gameState.update { it.copy(memoryHighlightedCell = cell) }
-                delay(420L)
+                soundManager.playTick(progress.value.soundEnabled)
+                delay(430L)
                 _gameState.update { it.copy(memoryHighlightedCell = null) }
-                delay(160L)
+                delay(150L)
             }
             _gameState.update { it.copy(memoryIsShowing = false, memoryHighlightedCell = null) }
         }
@@ -419,7 +485,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     private fun scheduleFeedbackReset() {
         feedbackJob?.cancel()
         feedbackJob = viewModelScope.launch {
-            delay(450L)
+            delay(420L)
             _gameState.update { it.copy(feedback = AnswerFeedback.NONE) }
             delay(850L)
             _gameState.update { it.copy(relayBannerMode = null) }
@@ -443,9 +509,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         )
         _lastSummary.value = summary
         _gameState.update { it.copy(isFinished = true) }
-        viewModelScope.launch {
-            repository.saveProgress(updatedProgress)
-        }
+        viewModelScope.launch { repository.saveProgress(updatedProgress) }
     }
 
     private fun cancelAllJobs() {
