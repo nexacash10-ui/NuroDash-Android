@@ -54,117 +54,60 @@ fun SettingsScreen(
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Text(text = tr(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
-        }
+        item { Text(text = tr(R.string.settings_title), style = MaterialTheme.typography.headlineMedium) }
 
         item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(text = tr(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = progress.themeMode == AppThemeMode.SYSTEM,
-                            onClick = { onSelectTheme(AppThemeMode.SYSTEM) },
-                            label = { Text(tr(R.string.theme_system)) }
-                        )
-                        FilterChip(
-                            selected = progress.themeMode == AppThemeMode.LIGHT,
-                            onClick = { onSelectTheme(AppThemeMode.LIGHT) },
-                            label = { Text(tr(R.string.theme_light)) }
-                        )
-                        FilterChip(
-                            selected = progress.themeMode == AppThemeMode.DARK,
-                            onClick = { onSelectTheme(AppThemeMode.DARK) },
-                            label = { Text(tr(R.string.theme_dark)) }
-                        )
+                        FilterChip(selected = progress.themeMode == AppThemeMode.SYSTEM, onClick = { onSelectTheme(AppThemeMode.SYSTEM) }, label = { Text(tr(R.string.theme_system)) })
+                        FilterChip(selected = progress.themeMode == AppThemeMode.LIGHT, onClick = { onSelectTheme(AppThemeMode.LIGHT) }, label = { Text(tr(R.string.theme_light)) })
+                        FilterChip(selected = progress.themeMode == AppThemeMode.DARK, onClick = { onSelectTheme(AppThemeMode.DARK) }, label = { Text(tr(R.string.theme_dark)) })
                     }
                 }
             }
         }
 
         item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(text = tr(R.string.settings_language), style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FilterChip(
-                            selected = progress.language == AppLanguage.ENGLISH,
-                            onClick = { onSelectLanguage(AppLanguage.ENGLISH) },
-                            label = { Text(tr(R.string.lang_en)) }
-                        )
-                        FilterChip(
-                            selected = progress.language == AppLanguage.BENGALI,
-                            onClick = { onSelectLanguage(AppLanguage.BENGALI) },
-                            label = { Text(tr(R.string.lang_bn)) }
-                        )
+                        FilterChip(selected = progress.language == AppLanguage.ENGLISH, onClick = { onSelectLanguage(AppLanguage.ENGLISH) }, label = { Text(tr(R.string.lang_en)) })
+                        FilterChip(selected = progress.language == AppLanguage.BENGALI, onClick = { onSelectLanguage(AppLanguage.BENGALI) }, label = { Text(tr(R.string.lang_bn)) })
                     }
                 }
             }
         }
 
         item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SettingSwitchRow(
-                        title = tr(R.string.settings_sound),
-                        subtitle = tr(R.string.settings_sound_sub),
-                        checked = progress.soundEnabled,
-                        onCheckedChange = onToggleSound
-                    )
-                    SettingSwitchRow(
-                        title = tr(R.string.settings_haptics),
-                        subtitle = tr(R.string.settings_haptics_sub),
-                        checked = progress.hapticsEnabled,
-                        onCheckedChange = onToggleHaptics
-                    )
+                    SettingSwitchRow(tr(R.string.settings_sound), tr(R.string.settings_sound_sub), progress.soundEnabled, onToggleSound)
+                    SettingSwitchRow(tr(R.string.settings_haptics), tr(R.string.settings_haptics_sub), progress.hapticsEnabled, onToggleHaptics)
                 }
             }
         }
 
         item {
-            Card(
-                onClick = { showPrivacyDialog = true },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
+            Card(onClick = { showPrivacyDialog = true }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(text = tr(R.string.settings_privacy_title), style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = tr(R.string.settings_privacy_sub),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(text = tr(R.string.settings_privacy_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
         item {
-            Card(
-                onClick = { showResetDialog = true },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = BrandRose.copy(alpha = 0.1f))
-            ) {
+            Card(onClick = { showResetDialog = true }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = BrandRose.copy(alpha = 0.1f))) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(text = tr(R.string.settings_reset), style = MaterialTheme.typography.titleMedium, color = BrandRose)
                     Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = tr(R.string.settings_reset_sub),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(text = tr(R.string.settings_reset_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -175,9 +118,7 @@ fun SettingsScreen(
             onDismissRequest = { showPrivacyDialog = false },
             title = { Text(tr(R.string.privacy_dialog_title)) },
             text = { Text(tr(R.string.privacy_dialog_body)) },
-            confirmButton = {
-                Button(onClick = { showPrivacyDialog = false }) { Text(tr(R.string.dialog_ok)) }
-            }
+            confirmButton = { Button(onClick = { showPrivacyDialog = false }) { Text(tr(R.string.dialog_ok)) } }
         )
     }
 
@@ -195,25 +136,14 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = BrandRose)
                 ) { Text(tr(R.string.dialog_confirm_reset)) }
             },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) { Text(tr(R.string.dialog_cancel)) }
-            }
+            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text(tr(R.string.dialog_cancel)) } }
         )
     }
 }
 
 @Composable
-private fun SettingSwitchRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+private fun SettingSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

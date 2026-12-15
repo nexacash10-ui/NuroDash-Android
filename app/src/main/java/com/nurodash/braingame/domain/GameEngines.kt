@@ -2,71 +2,198 @@ package com.nurodash.braingame.domain
 
 import kotlin.random.Random
 
-// 1. QUICK MATH (Super Easy, Friendly Sums)
-data class MathPuzzle(
+// 1. MOSQUITO SLAP! (3x3 Grid: 1 Mosquito + 1-2 Sleeping Pet Decoys)
+enum class SlapCellType { EMPTY, MOSQUITO, PET }
+
+data class MosquitoBoard(
+    val id: Int,
+    val cells: List<SlapCellType>,
+    val cellEmojis: List<String>,
+    val mosquitoIndex: Int
+)
+
+object MosquitoSlapEngine {
+    private val cutePets = listOf("🐱", "🐶", "🐰", "🐹")
+
+    fun generate(difficultyLevel: Int, boardId: Int = 0, random: Random = Random.Default): MosquitoBoard {
+        val types = MutableList(9) { SlapCellType.EMPTY }
+        val emojis = MutableList(9) { "" }
+        val positions = (0 until 9).shuffled(random)
+
+        val mosquitoIdx = positions[0]
+        types[mosquitoIdx] = SlapCellType.MOSQUITO
+        emojis[mosquitoIdx] = "🦟"
+
+        val petCount = if (difficultyLevel >= 3) 2 else 1
+        for (i in 1..petCount) {
+            val idx = positions[i]
+            types[idx] = SlapCellType.PET
+            emojis[idx] = cutePets[random.nextInt(cutePets.size)]
+        }
+
+        return MosquitoBoard(
+            id = boardId,
+            cells = types,
+            cellEmojis = emojis,
+            mosquitoIndex = mosquitoIdx
+        )
+    }
+
+    fun autoMoveDelayMs(difficultyLevel: Int): Long = (1950L - difficultyLevel * 120L).coerceAtLeast(1300L)
+}
+
+// 2. FEED THE PANDA! (1 Yummy Food vs 3 Silly Inedible Objects)
+data class PandaMealOption(
+    val emoji: String,
+    val isYummyFood: Boolean
+)
+
+data class FeedPandaPuzzle(
+    val id: Int,
+    val options: List<PandaMealOption>,
+    val foodIndex: Int
+)
+
+object FeedPandaEngine {
+    private val yummyFoods = listOf("🍕", "🍔", "🍩", "🍉", "🍰", "🍜", "🍟", "🍓", "🌮", "🍪", "🥭", "🍦")
+    private val sillyObjects = listOf("👟", "🧦", "🌵", "🧻", "🧱", "🔧", "🪨", "🦴", "🧯", "🧲", "🪣", "🥾")
+
+    fun generate(puzzleId: Int = 0, random: Random = Random.Default): FeedPandaPuzzle {
+        val food = yummyFoods[random.nextInt(yummyFoods.size)]
+        val badOnes = sillyObjects.shuffled(random).take(3)
+        val list = (listOf(PandaMealOption(food, true)) + badOnes.map { PandaMealOption(it, false) })
+            .shuffled(random)
+        val foodIdx = list.indexOfFirst { it.isYummyFood }
+        return FeedPandaPuzzle(id = puzzleId, options = list, foodIndex = foodIdx)
+    }
+}
+
+// 3. CATCH THE CHICKEN! (3x3 Grid: 1 Runaway Chicken + 1-2 Prickly Cacti)
+enum class ChickenCellType { EMPTY, CHICKEN, CACTUS }
+
+data class ChickenBoard(
+    val id: Int,
+    val cells: List<ChickenCellType>,
+    val chickenIndex: Int
+)
+
+object CatchChickenEngine {
+    fun generate(difficultyLevel: Int, boardId: Int = 0, previousIndex: Int = -1, random: Random = Random.Default): ChickenBoard {
+        val types = MutableList(9) { ChickenCellType.EMPTY }
+        val candidates = (0 until 9).filter { it != previousIndex }.shuffled(random)
+        val chickenIdx = candidates.first()
+        types[chickenIdx] = ChickenCellType.CHICKEN
+
+        val cactusCount = if (difficultyLevel >= 2) 2 else 1
+        val remaining = (0 until 9).filter { it != chickenIdx }.shuffled(random).take(cactusCount)
+        for (cIdx in remaining) {
+            types[cIdx] = ChickenCellType.CACTUS
+        }
+
+        return ChickenBoard(id = boardId, cells = types, chickenIndex = chickenIdx)
+    }
+
+    fun hopDelayMs(difficultyLevel: Int): Long = (1700L - difficultyLevel * 110L).coerceAtLeast(1150L)
+}
+
+// 4. DON'T PRESS IT! (Giant Hilarious Comedy Button Challenge)
+data class DontPressRound(
+    val id: Int,
+    val shouldPress: Boolean,
+    val durationMs: Long
+)
+
+object DontPressEngine {
+    fun generate(difficultyLevel: Int, roundId: Int = 0, random: Random = Random.Default): DontPressRound {
+        val shouldPress = random.nextFloat() < 0.55f
+        val duration = if (shouldPress) {
+            (2150L - difficultyLevel * 90L).coerceAtLeast(1650L)
+        } else {
+            (1550L - difficultyLevel * 50L).coerceAtLeast(1250L)
+        }
+        return DontPressRound(id = roundId, shouldPress = shouldPress, durationMs = duration)
+    }
+}
+
+// 5. SILLY SPOTTER (3x3 Hilarious Emoji Odd-One-Out — Guaranteed Exactly 1 Unique Emoji)
+data class SillySpotterPuzzle(
+    val id: Int,
+    val gridSize: Int,
+    val items: List<String>,
+    val oddIndex: Int
+)
+
+object SillySpotterEngine {
+    private val comedyPairs = listOf(
+        "🤡" to "🧻",
+        "👻" to "🕶️",
+        "🐸" to "👑",
+        "🐒" to "🍌",
+        "🦖" to "🐣",
+        "👽" to "🍕",
+        "🤖" to "🦆",
+        "😎" to "🤓",
+        "🐧" to "🔥",
+        "🐮" to "🦄",
+        "😴" to "🥳",
+        "🎃" to "🍉",
+        "🐙" to "🍩",
+        "🐔" to "🥚"
+    )
+
+    fun generate(puzzleId: Int = 0, random: Random = Random.Default): SillySpotterPuzzle {
+        val pair = comedyPairs[random.nextInt(comedyPairs.size)]
+        val swap = random.nextBoolean()
+        val common = if (swap) pair.first else pair.second
+        val odd = if (swap) pair.second else pair.first
+        val oddIndex = random.nextInt(9)
+        val items = List(9) { idx -> if (idx == oddIndex) odd else common }
+        return SillySpotterPuzzle(id = puzzleId, gridSize = 3, items = items, oddIndex = oddIndex)
+    }
+}
+
+// 6. SILLY EASY MATH (Ridiculously Easy Sums for Laughs!)
+data class SillyMathPuzzle(
     val id: Int,
     val expression: String,
     val correctAnswer: Int,
     val options: List<Int>
 )
 
-object QuickMathEngine {
-    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): MathPuzzle {
+object SillyMathEngine {
+    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): SillyMathPuzzle {
         val tier = difficultyLevel.coerceIn(1, 5)
-        val opRoll = when (tier) {
-            1 -> 0 // Easy addition only
-            2 -> random.nextInt(2) // Easy +, -
-            else -> random.nextInt(4) // Easy +, -, small ×, small ÷
-        }
-
+        val isSub = tier >= 2 && random.nextBoolean()
         val expression: String
         val answer: Int
 
-        when (opRoll) {
-            0 -> {
-                val maxVal = 8 + tier * 2
-                val a = random.nextInt(2, maxVal)
-                val b = random.nextInt(1, maxVal)
-                expression = "$a + $b = ?"
-                answer = a + b
-            }
-            1 -> {
-                val maxVal = 12 + tier * 2
-                val a = random.nextInt(6, maxVal)
-                val b = random.nextInt(1, minOf(a, 10))
-                expression = "$a − $b = ?"
-                answer = a - b
-            }
-            2 -> {
-                val a = random.nextInt(2, 6)
-                val b = random.nextInt(2, 6)
-                expression = "$a × $b = ?"
-                answer = a * b
-            }
-            else -> {
-                val divisor = random.nextInt(2, 6)
-                val quotient = random.nextInt(2, 6)
-                val dividend = divisor * quotient
-                expression = "$dividend ÷ $divisor = ?"
-                answer = quotient
-            }
+        if (!isSub) {
+            val maxV = 6 + tier * 2
+            val a = random.nextInt(1, maxV)
+            val b = random.nextInt(1, maxV)
+            expression = "$a + $b = ?"
+            answer = a + b
+        } else {
+            val a = random.nextInt(5, 10 + tier * 2)
+            val b = random.nextInt(1, minOf(a, 8))
+            expression = "$a − $b = ?"
+            answer = a - b
         }
 
         val options = linkedSetOf(answer)
-        val offsets = listOf(-3, -2, -1, 1, 2, 3, 4, 5, -4, -5).shuffled(random)
-        for (delta in offsets) {
+        val deltas = listOf(-2, -1, 1, 2, 3, -3, 4, 5).shuffled(random)
+        for (d in deltas) {
             if (options.size >= 4) break
-            val candidate = answer + delta
-            if (candidate >= 0 && candidate != answer) options.add(candidate)
+            val c = answer + d
+            if (c >= 0 && c != answer) options.add(c)
         }
-        var fallback = 1
+        var extra = 1
         while (options.size < 4) {
-            val candidate = answer + fallback
-            if (candidate >= 0) options.add(candidate)
-            fallback++
+            options.add(answer + extra)
+            extra++
         }
 
-        return MathPuzzle(
+        return SillyMathPuzzle(
             id = puzzleId,
             expression = expression,
             correctAnswer = answer,
@@ -75,191 +202,15 @@ object QuickMathEngine {
     }
 }
 
-// 2. BUBBLE 1-2-3 (Super Popular Ascending Number Bubble Pop!)
-data class NumberPopPuzzle(
-    val id: Int,
-    val gridCells: List<Int?>, // 9 slots (3x3); null = empty spacer, Int = bubble number
-    val targetNumbers: List<Int> // e.g., [1, 2, 3, 4, 5, 6]
-)
-
-object NumberPopEngine {
-    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): NumberPopPuzzle {
-        val count = when {
-            difficultyLevel <= 1 -> 5
-            difficultyLevel <= 3 -> 6
-            else -> 7
-        }
-        val targets = (1..count).toList()
-        val slots = MutableList<Int?>(9) { null }
-        val positions = (0 until 9).shuffled(random).take(count)
-        positions.forEachIndexed { idx, slotIndex ->
-            slots[slotIndex] = targets[idx]
-        }
-        return NumberPopPuzzle(
-            id = puzzleId,
-            gridCells = slots,
-            targetNumbers = targets
-        )
-    }
-}
-
-// 3. EMOJI HUNT (Vivid 3x3 Odd One Out — Guaranteed Exactly 1 Unique Emoji!)
-data class OddOneOutPuzzle(
-    val id: Int,
-    val gridSize: Int,
-    val items: List<String>,
-    val oddIndex: Int
-)
-
-object OddOneOutEngine {
-    private val emojiPairs = listOf(
-        "🍎" to "🍓",
-        "😀" to "😎",
-        "🐶" to "🐱",
-        "⚽" to "🏀",
-        "🚗" to "🚕",
-        "🌙" to "☀️",
-        "🍕" to "🍔",
-        "🦋" to "🐝",
-        "🌸" to "🌻",
-        "🎈" to "🎁",
-        "🚀" to "✈️",
-        "💎" to "👑",
-        "🍉" to "🍍",
-        "🐼" to "🐨",
-        "⭐" to "🔥"
-    )
-
-    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): OddOneOutPuzzle {
-        val gridSize = 3
-        val count = gridSize * gridSize
-        val poolLimit = if (difficultyLevel <= 1) 8 else emojiPairs.size
-        val pair = emojiPairs[random.nextInt(poolLimit)]
-        val swap = random.nextBoolean()
-        val commonEmoji = if (swap) pair.first else pair.second
-        val uniqueEmoji = if (swap) pair.second else pair.first
-
-        val oddIndex = random.nextInt(count)
-        val items = List(count) { idx -> if (idx == oddIndex) uniqueEmoji else commonEmoji }
-        return OddOneOutPuzzle(
-            id = puzzleId,
-            gridSize = gridSize,
-            items = items,
-            oddIndex = oddIndex
-        )
-    }
-}
-
-// 4. COLOR POP (Friendly Accessible Color Match + Gentle Stroop Twist)
-enum class ColorTrapRule {
-    MATCH_INK_COLOR,
-    MATCH_WRITTEN_WORD
-}
-
-data class ColorTrapPuzzle(
-    val id: Int,
-    val wordChoice: ColorChoice,
-    val inkChoice: ColorChoice,
-    val rule: ColorTrapRule,
-    val options: List<ColorChoice>
-) {
-    val correctAnswer: ColorChoice
-        get() = when (rule) {
-            ColorTrapRule.MATCH_INK_COLOR -> inkChoice
-            ColorTrapRule.MATCH_WRITTEN_WORD -> wordChoice
-        }
-}
-
-object ColorTrapEngine {
-    fun generate(puzzleId: Int = 0, random: Random = Random.Default): ColorTrapPuzzle {
-        val all = ColorChoice.entries
-        val word = all[random.nextInt(all.size)]
-        val ink = if (random.nextFloat() < 0.45f) {
-            val others = all.filter { it != word }
-            others[random.nextInt(others.size)]
-        } else {
-            word
-        }
-        val rule = if (random.nextFloat() < 0.65f) {
-            ColorTrapRule.MATCH_INK_COLOR
-        } else {
-            ColorTrapRule.MATCH_WRITTEN_WORD
-        }
-        return ColorTrapPuzzle(
-            id = puzzleId,
-            wordChoice = word,
-            inkChoice = ink,
-            rule = rule,
-            options = all.shuffled(random)
-        )
-    }
-}
-
-// 5. MEMORY GLOW (Easy 3x3 Grid, 2 to 4 Glowing Tiles)
-data class MemoryPuzzle(
-    val id: Int,
-    val gridSize: Int,
-    val sequence: List<Int>
-) {
-    val totalCells: Int get() = gridSize * gridSize
-}
-
-object MemoryFlashEngine {
-    fun generate(round: Int, puzzleId: Int = 0, random: Random = Random.Default): MemoryPuzzle {
-        val gridSize = 3
-        val totalCells = gridSize * gridSize
-        val sequenceLength = when {
-            round <= 2 -> 2
-            round <= 5 -> 3
-            else -> 4
-        }
-        val seq = mutableListOf<Int>()
-        repeat(sequenceLength) {
-            var next = random.nextInt(totalCells)
-            if (seq.isNotEmpty() && next == seq.last()) {
-                next = (next + 1 + random.nextInt(totalCells - 1)) % totalCells
-            }
-            seq.add(next)
-        }
-        return MemoryPuzzle(id = puzzleId, gridSize = gridSize, sequence = seq)
-    }
-
-    fun isStepCorrect(puzzle: MemoryPuzzle, stepIndex: Int, tappedCell: Int): Boolean {
-        if (stepIndex !in puzzle.sequence.indices) return false
-        return puzzle.sequence[stepIndex] == tappedCell
-    }
-}
-
-// 6. SPEED TAP (Quick Pacing & Generous Reaction Scoring)
-object ReflexRushEngine {
-    const val MIN_DELAY_MS = 650L
-    const val MAX_DELAY_MS = 1400L
-
-    fun nextDelayMs(random: Random = Random.Default): Long {
-        return random.nextLong(MIN_DELAY_MS, MAX_DELAY_MS + 1)
-    }
-
-    fun scoreForReactionMs(reactionMs: Long): Int {
-        val clamped = reactionMs.coerceAtLeast(1L)
-        return when {
-            clamped <= 350L -> 120
-            clamped <= 550L -> 95
-            clamped <= 800L -> 70
-            clamped <= 1100L -> 45
-            else -> 25
-        }
-    }
-}
-
-// 7. MIX RELAY COORDINATOR
+// 7. COMEDY MIX RELAY COORDINATOR
 object MixRelayCoordinator {
     val relayRotation: List<GameMode> = listOf(
-        GameMode.ODD_ONE_OUT,
-        GameMode.QUICK_MATH,
-        GameMode.NUMBER_POP,
-        GameMode.COLOR_TRAP,
-        GameMode.REFLEX_RUSH,
-        GameMode.MEMORY_FLASH
+        GameMode.MOSQUITO_SLAP,
+        GameMode.FEED_PANDA,
+        GameMode.CATCH_CHICKEN,
+        GameMode.DONT_PRESS,
+        GameMode.SILLY_SPOTTER,
+        GameMode.SILLY_MATH
     )
 
     const val ANSWERS_PER_SEGMENT = 3

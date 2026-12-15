@@ -91,9 +91,5 @@ fun NuroDashTheme(
         )
     }
 
-    MaterialTheme(
-        colorScheme = colors,
-        typography = NuroDashTypography,
-        content = content
-    )
+    MaterialTheme(colorScheme = colors, typography = NuroDashTypography, content = content)
 }

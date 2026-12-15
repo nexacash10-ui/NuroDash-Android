@@ -52,10 +52,7 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
     val gameState by viewModel.gameState.collectAsState()
     val lastSummary by viewModel.lastSummary.collectAsState()
 
-    NuroDashTheme(
-        themeMode = progress.themeMode,
-        accentPalette = progress.selectedPalette
-    ) {
+    NuroDashTheme(themeMode = progress.themeMode, accentPalette = progress.selectedPalette) {
         ProvideLocalizedLanguage(language = progress.language) {
             if (!progress.onboardingCompleted) {
                 Scaffold { innerPadding ->
@@ -139,9 +136,7 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                             )
                         }
 
-                        composable(Routes.STATS) {
-                            StatsScreen(progress = progress)
-                        }
+                        composable(Routes.STATS) { StatsScreen(progress = progress) }
 
                         composable(Routes.SHOP) {
                             ShopScreen(
@@ -185,20 +180,16 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                             GameplayScreen(
                                 state = gameState,
                                 hapticsEnabled = progress.hapticsEnabled,
-                                onMathAnswer = viewModel::submitMathAnswer,
-                                onNumberBubbleTap = viewModel::submitNumberBubbleTap,
-                                onOddOneOutTap = viewModel::submitOddOneOutTap,
-                                onColorAnswer = viewModel::submitColorTrapAnswer,
-                                onMemoryTap = viewModel::submitMemoryCellTap,
-                                onReflexTap = viewModel::submitReflexTap,
+                                onTapMosquito = viewModel::onTapMosquitoCell,
+                                onTapPandaMeal = viewModel::onTapPandaMeal,
+                                onTapChicken = viewModel::onTapChickenCell,
+                                onPressComedyButton = viewModel::onPressComedyButton,
+                                onTapSpotter = viewModel::onTapSpotterCell,
+                                onTapMath = viewModel::onTapMathAnswer,
                                 onPause = viewModel::pauseGame,
                                 onResume = viewModel::resumeGame,
                                 onRestart = {
-                                    viewModel.startSession(
-                                        mode = gameState.rootMode,
-                                        isPractice = gameState.isPractice,
-                                        isDaily = gameState.isDaily
-                                    )
+                                    viewModel.startSession(gameState.rootMode, gameState.isPractice, gameState.isDaily)
                                 },
                                 onFinishPractice = viewModel::finishPracticeNow,
                                 onQuitHome = {
@@ -219,18 +210,12 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                                 ResultsScreen(
                                     summary = summary,
                                     onPlayAgain = {
-                                        viewModel.startSession(
-                                            mode = summary.mode,
-                                            isPractice = summary.isPractice,
-                                            isDaily = summary.isDaily
-                                        )
+                                        viewModel.startSession(summary.mode, summary.isPractice, summary.isDaily)
                                         navController.navigate(Routes.PLAY) {
                                             popUpTo(Routes.HOME) { inclusive = false }
                                         }
                                     },
-                                    onGoHome = {
-                                        navController.popBackStack(Routes.HOME, inclusive = false)
-                                    }
+                                    onGoHome = { navController.popBackStack(Routes.HOME, inclusive = false) }
                                 )
                             } else {
                                 HomeScreen(

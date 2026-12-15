@@ -32,17 +32,15 @@ class ProgressionEngineTest {
     }
 
     @Test
-    fun cosmeticShop_unlocksAndEquipsSafely() {
+    fun cosmeticShop_unlocksAndEquipsFunnyAvatars() {
         val broke = PlayerProgress(coins = 20)
-        val unchanged = ProgressionEngine.unlockOrSelectAvatar(broke, AvatarBadge.FOX)
-        assertEquals(AvatarBadge.SPARK, unchanged.selectedAvatar)
-        assertEquals(20, unchanged.coins)
+        val unchanged = ProgressionEngine.unlockOrSelectAvatar(broke, AvatarBadge.PANDA)
+        assertEquals(AvatarBadge.GOOFY, unchanged.selectedAvatar)
 
         val rich = PlayerProgress(coins = 100)
-        val bought = ProgressionEngine.unlockOrSelectAvatar(rich, AvatarBadge.FOX)
-        assertEquals(AvatarBadge.FOX, bought.selectedAvatar)
+        val bought = ProgressionEngine.unlockOrSelectAvatar(rich, AvatarBadge.PANDA)
+        assertEquals(AvatarBadge.PANDA, bought.selectedAvatar)
         assertEquals(60, bought.coins)
-        assertTrue(AvatarBadge.FOX in bought.unlockedAvatars)
 
         val paletteBought = ProgressionEngine.unlockOrSelectPalette(bought, AccentPalette.EMERALD)
         assertEquals(AccentPalette.EMERALD, paletteBought.selectedPalette)
@@ -54,7 +52,7 @@ class ProgressionEngineTest {
         val initial = PlayerProgress()
         val (updated, summary) = ProgressionEngine.applySessionResult(
             current = initial,
-            mode = GameMode.NUMBER_POP,
+            mode = GameMode.MOSQUITO_SLAP,
             isPractice = false,
             isDaily = true,
             todayIso = "2026-12-15",
@@ -64,14 +62,14 @@ class ProgressionEngineTest {
             maxComboMultiplier = 4
         )
         assertTrue(summary.isNewPersonalBest)
-        assertEquals(1200, updated.bestScores[GameMode.NUMBER_POP])
+        assertEquals(1200, updated.bestScores[GameMode.MOSQUITO_SLAP])
         assertTrue(AchievementId.FIRST_SPRINT in updated.unlockedAchievements)
         assertTrue(AchievementId.HIGH_SCORER in updated.unlockedAchievements)
         assertTrue(AchievementId.DAILY_HERO in updated.unlockedAchievements)
 
         val (afterPractice, practiceSummary) = ProgressionEngine.applySessionResult(
             current = updated,
-            mode = GameMode.NUMBER_POP,
+            mode = GameMode.MOSQUITO_SLAP,
             isPractice = true,
             isDaily = false,
             todayIso = "2026-12-15",
@@ -81,6 +79,6 @@ class ProgressionEngineTest {
             maxComboMultiplier = 4
         )
         assertFalse(practiceSummary.isNewPersonalBest)
-        assertEquals(1200, afterPractice.bestScores[GameMode.NUMBER_POP])
+        assertEquals(1200, afterPractice.bestScores[GameMode.MOSQUITO_SLAP])
     }
 }

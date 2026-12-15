@@ -56,13 +56,13 @@ fun OnboardingScreen(
 ) {
     val pages = remember {
         listOf(
-            OnboardingPage("⚡", R.string.onboarding_title_1, R.string.onboarding_body_1, Color(0xFF2563EB), Color(0xFF38BDF8)),
-            OnboardingPage("🎮", R.string.onboarding_title_2, R.string.onboarding_body_2, Color(0xFF7C3AED), Color(0xFFEC4899)),
+            OnboardingPage("🦟", R.string.onboarding_title_1, R.string.onboarding_body_1, Color(0xFFEF4444), Color(0xFFF97316)),
+            OnboardingPage("🐼", R.string.onboarding_title_2, R.string.onboarding_body_2, Color(0xFF7C3AED), Color(0xFFEC4899)),
             OnboardingPage("🛡️", R.string.onboarding_title_3, R.string.onboarding_body_3, Color(0xFF059669), Color(0xFF34D399))
         )
     }
     var pageIndex by remember { mutableIntStateOf(0) }
-    val pulse = rememberPulseScale(0.96f, 1.05f, 1100)
+    val pulse = rememberPulseScale(0.95f, 1.06f, 1000)
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -73,14 +73,12 @@ fun OnboardingScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onFinish) {
-                    Text(tr(R.string.onboarding_skip))
-                }
+                TextButton(onClick = onFinish) { Text(tr(R.string.onboarding_skip)) }
             }
 
             AnimatedContent(
                 targetState = pages[pageIndex],
-                transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.92f)) togetherWith fadeOut() },
+                transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.9f)) togetherWith fadeOut() },
                 label = "onboarding_slide"
             ) { page ->
                 Column(
@@ -89,7 +87,7 @@ fun OnboardingScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(118.dp)
+                            .size(120.dp)
                             .graphicsLayer {
                                 scaleX = pulse
                                 scaleY = pulse
@@ -98,14 +96,10 @@ fun OnboardingScreen(
                             .background(Brush.linearGradient(listOf(page.gradStart, page.gradEnd))),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = page.emoji, fontSize = 54.sp)
+                        Text(text = page.emoji, fontSize = 56.sp)
                     }
                     Spacer(modifier = Modifier.height(26.dp))
-                    Text(
-                        text = tr(page.titleRes),
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center
-                    )
+                    Text(text = tr(page.titleRes), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = tr(page.bodyRes),
@@ -116,15 +110,11 @@ fun OnboardingScreen(
                 }
             }
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     pages.indices.forEach { idx ->
                         Box(
                             modifier = Modifier
-                                .height(8.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (idx == pageIndex) MaterialTheme.colorScheme.primary
@@ -136,12 +126,8 @@ fun OnboardingScreen(
                 }
                 Spacer(modifier = Modifier.height(22.dp))
                 Button(
-                    onClick = {
-                        if (pageIndex < pages.lastIndex) pageIndex++ else onFinish()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
+                    onClick = { if (pageIndex < pages.lastIndex) pageIndex++ else onFinish() },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(

@@ -60,31 +60,25 @@ fun ModeIntroScreen(
                 title = { Text(tr(mode.titleRes())) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = tr(R.string.nav_home)
-                        )
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = tr(R.string.nav_home))
                     }
                 }
             )
         }
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(18.dp),
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(18.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(88.dp)
+                        .size(92.dp)
                         .clip(CircleShape)
                         .background(Brush.linearGradient(listOf(Color(mode.accentHex), Color(mode.secondaryHex)))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = mode.emoji, fontSize = 42.sp)
+                    Text(text = mode.emoji, fontSize = 44.sp)
                 }
 
                 Card(
@@ -93,19 +87,11 @@ fun ModeIntroScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = tr(R.string.intro_how_to_play),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Text(text = tr(R.string.intro_how_to_play), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(text = tr(mode.descRes()), style = MaterialTheme.typography.bodyLarge)
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = tr(R.string.home_best_fmt, bestScore),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
+                        Text(text = tr(R.string.home_best_fmt, bestScore), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                     }
                 }
 
@@ -115,9 +101,7 @@ fun ModeIntroScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(15.dp),
+                        modifier = Modifier.fillMaxWidth().padding(15.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -137,9 +121,7 @@ fun ModeIntroScreen(
 
             Button(
                 onClick = { onStart(practiceEnabled) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(

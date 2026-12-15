@@ -14,7 +14,6 @@ import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AchievementId
 import com.nurodash.braingame.domain.AppLanguage
 import com.nurodash.braingame.domain.AvatarBadge
-import com.nurodash.braingame.domain.ColorChoice
 import com.nurodash.braingame.domain.GameMode
 import java.util.Locale
 
@@ -49,39 +48,31 @@ fun tr(@StringRes resId: Int, vararg args: Any): String {
 @StringRes
 fun GameMode.titleRes(): Int = when (this) {
     GameMode.MIX_RELAY -> R.string.mode_mix_relay
-    GameMode.QUICK_MATH -> R.string.mode_quick_math
-    GameMode.NUMBER_POP -> R.string.mode_number_pop
-    GameMode.ODD_ONE_OUT -> R.string.mode_odd_one_out
-    GameMode.COLOR_TRAP -> R.string.mode_color_trap
-    GameMode.MEMORY_FLASH -> R.string.mode_memory_flash
-    GameMode.REFLEX_RUSH -> R.string.mode_reflex_rush
+    GameMode.MOSQUITO_SLAP -> R.string.mode_mosquito_slap
+    GameMode.FEED_PANDA -> R.string.mode_feed_panda
+    GameMode.CATCH_CHICKEN -> R.string.mode_catch_chicken
+    GameMode.DONT_PRESS -> R.string.mode_dont_press
+    GameMode.SILLY_SPOTTER -> R.string.mode_silly_spotter
+    GameMode.SILLY_MATH -> R.string.mode_silly_math
 }
 
 @StringRes
 fun GameMode.descRes(): Int = when (this) {
     GameMode.MIX_RELAY -> R.string.mode_mix_relay_desc
-    GameMode.QUICK_MATH -> R.string.mode_quick_math_desc
-    GameMode.NUMBER_POP -> R.string.mode_number_pop_desc
-    GameMode.ODD_ONE_OUT -> R.string.mode_odd_one_out_desc
-    GameMode.COLOR_TRAP -> R.string.mode_color_trap_desc
-    GameMode.MEMORY_FLASH -> R.string.mode_memory_flash_desc
-    GameMode.REFLEX_RUSH -> R.string.mode_reflex_rush_desc
-}
-
-@StringRes
-fun ColorChoice.nameRes(): Int = when (this) {
-    ColorChoice.RED -> R.string.color_red
-    ColorChoice.BLUE -> R.string.color_blue
-    ColorChoice.GREEN -> R.string.color_green
-    ColorChoice.AMBER -> R.string.color_amber
+    GameMode.MOSQUITO_SLAP -> R.string.mode_mosquito_slap_desc
+    GameMode.FEED_PANDA -> R.string.mode_feed_panda_desc
+    GameMode.CATCH_CHICKEN -> R.string.mode_catch_chicken_desc
+    GameMode.DONT_PRESS -> R.string.mode_dont_press_desc
+    GameMode.SILLY_SPOTTER -> R.string.mode_silly_spotter_desc
+    GameMode.SILLY_MATH -> R.string.mode_silly_math_desc
 }
 
 @StringRes
 fun AvatarBadge.nameRes(): Int = when (this) {
-    AvatarBadge.SPARK -> R.string.avatar_spark
-    AvatarBadge.FOX -> R.string.avatar_fox
-    AvatarBadge.ROCKET -> R.string.avatar_rocket
-    AvatarBadge.LION -> R.string.avatar_lion
+    AvatarBadge.GOOFY -> R.string.avatar_goofy
+    AvatarBadge.PANDA -> R.string.avatar_panda
+    AvatarBadge.CHICKEN -> R.string.avatar_chicken
+    AvatarBadge.MOSQUITO -> R.string.avatar_mosquito
     AvatarBadge.CROWN -> R.string.avatar_crown
 }
 
@@ -115,4 +106,12 @@ fun AchievementId.descRes(): Int = when (this) {
     AchievementId.EXPLORER -> R.string.ach_explorer_desc
     AchievementId.STREAK_3 -> R.string.ach_streak_3_desc
     AchievementId.VETERAN -> R.string.ach_veteran_desc
+}
+
+@StringRes
+fun funnyRankResForScore(score: Int): Int = when {
+    score >= 1200 -> R.string.rank_legend
+    score >= 700 -> R.string.rank_slapper
+    score >= 250 -> R.string.rank_silly
+    else -> R.string.rank_sleepy
 }

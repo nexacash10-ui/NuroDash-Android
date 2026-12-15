@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,42 +63,20 @@ fun ShopScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = tr(R.string.shop_title), style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = tr(R.string.shop_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(text = tr(R.string.shop_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    color = BrandGold.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(999.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Stars,
-                            contentDescription = null,
-                            tint = Color(0xFFD97706),
-                            modifier = Modifier.size(18.dp)
-                        )
+                Surface(color = BrandGold.copy(alpha = 0.2f), shape = RoundedCornerShape(999.dp)) {
+                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Stars, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "${progress.coins}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFFD97706)
-                        )
+                        Text(text = "${progress.coins}", style = MaterialTheme.typography.titleMedium, color = Color(0xFFD97706))
                     }
                 }
             }
         }
 
-        // Player Avatars section
-        item {
-            Text(text = tr(R.string.shop_avatars_header), style = MaterialTheme.typography.titleLarge)
-        }
+        item { Text(text = tr(R.string.shop_avatars_header), style = MaterialTheme.typography.titleLarge) }
 
         items(AvatarBadge.entries.size) { idx ->
             val avatar = AvatarBadge.entries[idx]
@@ -113,31 +90,20 @@ fun ShopScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            modifier = Modifier.size(46.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = avatar.emoji, fontSize = 24.sp)
-                        }
+                        ) { Text(text = avatar.emoji, fontSize = 24.sp) }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(text = tr(avatar.nameRes()), style = MaterialTheme.typography.titleMedium)
                             if (!unlocked && !canAfford) {
-                                Text(
-                                    text = tr(R.string.shop_need_coins),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Text(text = tr(R.string.shop_need_coins), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -166,14 +132,7 @@ fun ShopScreen(
             }
         }
 
-        // Accent Palettes section
-        item {
-            Text(
-                text = tr(R.string.shop_palettes_header),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
+        item { Text(text = tr(R.string.shop_palettes_header), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp)) }
 
         items(AccentPalette.entries.size) { idx ->
             val palette = AccentPalette.entries[idx]
@@ -187,32 +146,21 @@ fun ShopScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(palette.primaryHex), Color(palette.secondaryHex))
-                                    )
-                                )
+                            modifier = Modifier.size(46.dp).clip(CircleShape).background(
+                                Brush.linearGradient(listOf(Color(palette.primaryHex), Color(palette.secondaryHex)))
+                            )
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(text = tr(palette.nameRes()), style = MaterialTheme.typography.titleMedium)
                             if (!unlocked && !canAfford) {
-                                Text(
-                                    text = tr(R.string.shop_need_coins),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Text(text = tr(R.string.shop_need_coins), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

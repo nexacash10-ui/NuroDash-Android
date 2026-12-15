@@ -37,18 +37,13 @@ import com.nurodash.braingame.ui.titleRes
 import com.nurodash.braingame.ui.tr
 
 @Composable
-fun StatsScreen(
-    progress: PlayerProgress,
-    modifier: Modifier = Modifier
-) {
+fun StatsScreen(progress: PlayerProgress, modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        item {
-            Text(text = tr(R.string.stats_title), style = MaterialTheme.typography.headlineMedium)
-        }
+        item { Text(text = tr(R.string.stats_title), style = MaterialTheme.typography.headlineMedium) }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -63,25 +58,13 @@ fun StatsScreen(
             }
         }
 
-        item {
-            Text(
-                text = tr(R.string.stats_best_scores),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
+        item { Text(text = tr(R.string.stats_best_scores), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp)) }
 
         item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GameMode.entries.forEach { mode ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(text = "${mode.emoji} ${tr(mode.titleRes())}", style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 text = (progress.bestScores[mode] ?: 0).toString(),
@@ -95,26 +78,12 @@ fun StatsScreen(
             }
         }
 
-        item {
-            Text(
-                text = tr(R.string.stats_achievements),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
+        item { Text(text = tr(R.string.stats_achievements), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp)) }
 
         items(AchievementId.entries) { ach ->
             val unlocked = ach in progress.unlockedAchievements
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(13.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (unlocked) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,
                         contentDescription = null,
@@ -125,11 +94,7 @@ fun StatsScreen(
                     Column {
                         Text(text = tr(ach.titleRes()), style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = tr(ach.descRes()),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(text = tr(ach.descRes()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -139,11 +104,7 @@ fun StatsScreen(
 
 @Composable
 private fun KpiCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+    Card(modifier = modifier, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(13.dp)) {
             Text(text = value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(2.dp))

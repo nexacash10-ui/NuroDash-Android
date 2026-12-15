@@ -49,14 +49,14 @@ object ProgressionEngine {
     }
 
     fun calculateCoinsReward(score: Int, isPractice: Boolean, isDaily: Boolean): Int {
-        if (isPractice) return (score / 100).coerceIn(2, 12)
-        val base = (score / 30).coerceAtLeast(10)
+        if (isPractice) return (score / 90).coerceIn(3, 12)
+        val base = (score / 28).coerceAtLeast(12)
         return if (isDaily) base + 20 else base
     }
 
     fun dailySeedForDate(isoDate: String): Long {
         var hash = 1125899906842597L
-        for (ch in "NURODASH_DAILY_$isoDate") {
+        for (ch in "NURODASH_COMEDY_$isoDate") {
             hash = 31L * hash + ch.code.toLong()
         }
         return hash
@@ -76,9 +76,7 @@ object ProgressionEngine {
     }
 
     fun unlockOrSelectAvatar(current: PlayerProgress, badge: AvatarBadge): PlayerProgress {
-        if (badge in current.unlockedAvatars) {
-            return current.copy(selectedAvatar = badge)
-        }
+        if (badge in current.unlockedAvatars) return current.copy(selectedAvatar = badge)
         if (current.coins < badge.cost) return current
         return current.copy(
             coins = current.coins - badge.cost,
@@ -88,9 +86,7 @@ object ProgressionEngine {
     }
 
     fun unlockOrSelectPalette(current: PlayerProgress, palette: AccentPalette): PlayerProgress {
-        if (palette in current.unlockedPalettes) {
-            return current.copy(selectedPalette = palette)
-        }
+        if (palette in current.unlockedPalettes) return current.copy(selectedPalette = palette)
         if (current.coins < palette.cost) return current
         return current.copy(
             coins = current.coins - palette.cost,
@@ -120,14 +116,10 @@ object ProgressionEngine {
         val previousBest = current.bestScores[mode] ?: 0
         val isNewBest = !isPractice && score > 0 && score > previousBest
         val updatedBests = current.bestScores.toMutableMap()
-        if (isNewBest) {
-            updatedBests[mode] = score
-        }
+        if (isNewBest) updatedBests[mode] = score
 
         val updatedPlayedModes = current.playedModes.toMutableSet()
-        if (mode.isIndividualMode) {
-            updatedPlayedModes.add(mode)
-        }
+        if (mode.isIndividualMode) updatedPlayedModes.add(mode)
 
         val updatedDailyStreak = if (isDaily && !isPractice) {
             nextDailyStreak(current.lastDailyDate, current.dailyStreak, todayIso)
@@ -142,9 +134,7 @@ object ProgressionEngine {
 
         val newlyUnlocked = mutableSetOf<AchievementId>()
         fun unlock(id: AchievementId, condition: Boolean) {
-            if (condition && id !in current.unlockedAchievements) {
-                newlyUnlocked.add(id)
-            }
+            if (condition && id !in current.unlockedAchievements) newlyUnlocked.add(id)
         }
 
         unlock(AchievementId.FIRST_SPRINT, !isPractice)

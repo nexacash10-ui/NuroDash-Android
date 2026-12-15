@@ -2,31 +2,35 @@ package com.nurodash.braingame.ui
 
 import android.app.Application
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.nurodash.braingame.R
 import com.nurodash.braingame.audio.SoundManager
 import com.nurodash.braingame.data.ProgressRepository
 import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AppLanguage
 import com.nurodash.braingame.domain.AppThemeMode
 import com.nurodash.braingame.domain.AvatarBadge
-import com.nurodash.braingame.domain.ColorChoice
-import com.nurodash.braingame.domain.ColorTrapEngine
-import com.nurodash.braingame.domain.ColorTrapPuzzle
+import com.nurodash.braingame.domain.CatchChickenEngine
+import com.nurodash.braingame.domain.ChickenBoard
+import com.nurodash.braingame.domain.ChickenCellType
+import com.nurodash.braingame.domain.DontPressEngine
+import com.nurodash.braingame.domain.DontPressRound
+import com.nurodash.braingame.domain.FeedPandaEngine
+import com.nurodash.braingame.domain.FeedPandaPuzzle
 import com.nurodash.braingame.domain.GameMode
 import com.nurodash.braingame.domain.GameSessionSummary
-import com.nurodash.braingame.domain.MathPuzzle
-import com.nurodash.braingame.domain.MemoryFlashEngine
-import com.nurodash.braingame.domain.MemoryPuzzle
 import com.nurodash.braingame.domain.MixRelayCoordinator
-import com.nurodash.braingame.domain.NumberPopEngine
-import com.nurodash.braingame.domain.NumberPopPuzzle
-import com.nurodash.braingame.domain.OddOneOutEngine
-import com.nurodash.braingame.domain.OddOneOutPuzzle
+import com.nurodash.braingame.domain.MosquitoBoard
+import com.nurodash.braingame.domain.MosquitoSlapEngine
 import com.nurodash.braingame.domain.PlayerProgress
 import com.nurodash.braingame.domain.ProgressionEngine
-import com.nurodash.braingame.domain.QuickMathEngine
-import com.nurodash.braingame.domain.ReflexRushEngine
+import com.nurodash.braingame.domain.SillyMathEngine
+import com.nurodash.braingame.domain.SillyMathPuzzle
+import com.nurodash.braingame.domain.SillySpotterEngine
+import com.nurodash.braingame.domain.SillySpotterPuzzle
+import com.nurodash.braingame.domain.SlapCellType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,21 +43,13 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.random.Random
 
-enum class ReflexPhase {
-    WAITING,
-    READY,
-    TOO_EARLY
-}
-
-enum class AnswerFeedback {
-    NONE,
-    CORRECT,
-    WRONG
-}
+enum class AnswerFeedback { NONE, CORRECT, WRONG }
+enum class PandaMood { HUNGRY, HAPPY, GROSS }
+enum class ComedySfxType { NORMAL, SLAP, BOING }
 
 data class ActiveGameState(
     val rootMode: GameMode = GameMode.MIX_RELAY,
-    val currentSubMode: GameMode = GameMode.ODD_ONE_OUT,
+    val currentSubMode: GameMode = GameMode.MOSQUITO_SLAP,
     val isPractice: Boolean = false,
     val isDaily: Boolean = false,
     val isPaused: Boolean = false,
@@ -65,28 +61,25 @@ data class ActiveGameState(
     val currentStreak: Int = 0,
     val maxComboMultiplier: Int = 1,
     val feedback: AnswerFeedback = AnswerFeedback.NONE,
-    val popupEventId: Int = 0,
-    val popupText: String = "",
-    val popupPositive: Boolean = true,
+    val reactionEventId: Int = 0,
+    @StringRes val reactionQuipRes: Int = 0,
+    val reactionPointsDelta: Int = 0,
+    val reactionPositive: Boolean = true,
     val relayBannerMode: GameMode? = null,
-    // Puzzles
-    val mathPuzzle: MathPuzzle? = null,
-    val numberPopPuzzle: NumberPopPuzzle? = null,
-    val numberPopNextIndex: Int = 0,
-    val numberPopPopped: Set<Int> = emptySet(),
-    val oddOneOutPuzzle: OddOneOutPuzzle? = null,
-    val colorTrapPuzzle: ColorTrapPuzzle? = null,
-    // Memory Glow state
-    val memoryPuzzle: MemoryPuzzle? = null,
-    val memoryHighlightedCell: Int? = null,
-    val memoryIsShowing: Boolean = false,
-    val memoryInputStep: Int = 0,
-    val memoryTappedCells: Set<Int> = emptySet(),
-    val memoryRound: Int = 1,
-    // Speed Tap state
-    val reflexPhase: ReflexPhase = ReflexPhase.WAITING,
-    val reflexReadyTimestampMs: Long = 0L,
-    val reflexLastReactionMs: Long? = null
+    // 1. Mosquito Slap
+    val mosquitoBoard: MosquitoBoard? = null,
+    // 2. Feed Panda
+    val pandaPuzzle: FeedPandaPuzzle? = null,
+    val pandaMood: PandaMood = PandaMood.HUNGRY,
+    // 3. Catch Chicken
+    val chickenBoard: ChickenBoard? = null,
+    // 4. Don't Press It!
+    val dontPressRound: DontPressRound? = null,
+    val dontPressProgress: Float = 1f,
+    // 5. Silly Spotter
+    val spotterPuzzle: SillySpotterPuzzle? = null,
+    // 6. Silly Easy Math
+    val mathPuzzle: SillyMathPuzzle? = null
 ) {
     val comboMultiplier: Int get() = ProgressionEngine.comboMultiplier(currentStreak)
 }
@@ -109,7 +102,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     val lastSummary: StateFlow<GameSessionSummary?> = _lastSummary.asStateFlow()
 
     private var timerJob: Job? = null
-    private var modeEffectJob: Job? = null
+    private var modeLoopJob: Job? = null
     private var feedbackJob: Job? = null
     private var sessionRandom: Random = Random.Default
     private var lastTapElapsedMs: Long = 0L
@@ -165,7 +158,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
             timeLeftSeconds = ProgressionEngine.STANDARD_DURATION_SECONDS
         )
 
-        loadNextPuzzle(initialSubMode, difficultyLevel = 1, memoryRound = 1)
+        loadNextPuzzle(initialSubMode, difficultyLevel = 1)
         if (!isPractice) startCountdownTimer()
     }
 
@@ -174,7 +167,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         if (st.isFinished || st.isPaused) return
         _gameState.update { it.copy(isPaused = true) }
         timerJob?.cancel()
-        modeEffectJob?.cancel()
+        modeLoopJob?.cancel()
     }
 
     fun resumeGame() {
@@ -182,9 +175,11 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         if (st.isFinished || !st.isPaused) return
         _gameState.update { it.copy(isPaused = false) }
         if (!st.isPractice) startCountdownTimer()
+        val difficulty = (1 + st.correctCount / 5).coerceAtMost(5)
         when (st.currentSubMode) {
-            GameMode.MEMORY_FLASH -> st.memoryPuzzle?.let { playMemorySequence(it) }
-            GameMode.REFLEX_RUSH -> scheduleReflexTrigger()
+            GameMode.MOSQUITO_SLAP -> scheduleMosquitoBuzz(difficulty)
+            GameMode.CATCH_CHICKEN -> scheduleChickenHop(difficulty)
+            GameMode.DONT_PRESS -> st.dontPressRound?.let { startDontPressTimer(it) }
             else -> Unit
         }
     }
@@ -217,7 +212,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun canAcceptTap(minGapMs: Long = 95L): Boolean {
+    private fun canAcceptTap(minGapMs: Long = 90L): Boolean {
         val now = SystemClock.elapsedRealtime()
         if (now - lastTapElapsedMs < minGapMs) return false
         lastTapElapsedMs = now
@@ -225,122 +220,153 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         return !st.isPaused && !st.isFinished
     }
 
-    // --- ANSWER HANDLERS ---
+    // --- 6 HILARIOUS MINI-GAME HANDLERS ---
 
-    fun submitMathAnswer(selected: Int) {
+    fun onTapMosquitoCell(index: Int) {
+        if (!canAcceptTap()) return
+        val board = _gameState.value.mosquitoBoard ?: return
+        when (board.cells.getOrNull(index)) {
+            SlapCellType.MOSQUITO -> {
+                val quips = listOf(R.string.quip_slap_ok_1, R.string.quip_slap_ok_2, R.string.quip_slap_ok_3)
+                handleOutcome(
+                    isCorrect = true,
+                    basePoints = 60,
+                    quipRes = quips[sessionRandom.nextInt(quips.size)],
+                    sfx = ComedySfxType.SLAP
+                )
+            }
+            SlapCellType.PET -> {
+                handleOutcome(
+                    isCorrect = false,
+                    basePoints = 0,
+                    quipRes = R.string.quip_slap_pet,
+                    sfx = ComedySfxType.NORMAL
+                )
+            }
+            else -> Unit // Empty tile tap is harmless!
+        }
+    }
+
+    fun onTapPandaMeal(index: Int) {
+        if (!canAcceptTap()) return
+        val puzzle = _gameState.value.pandaPuzzle ?: return
+        val chosen = puzzle.options.getOrNull(index) ?: return
+        if (chosen.isYummyFood) {
+            val quips = listOf(R.string.quip_panda_ok_1, R.string.quip_panda_ok_2, R.string.quip_panda_ok_3)
+            _gameState.update { it.copy(pandaMood = PandaMood.HAPPY) }
+            handleOutcome(
+                isCorrect = true,
+                basePoints = 55,
+                quipRes = quips[sessionRandom.nextInt(quips.size)],
+                sfx = ComedySfxType.NORMAL
+            )
+        } else {
+            val ewQuips = listOf(R.string.quip_panda_ew_1, R.string.quip_panda_ew_2)
+            _gameState.update { it.copy(pandaMood = PandaMood.GROSS) }
+            handleOutcome(
+                isCorrect = false,
+                basePoints = 0,
+                quipRes = ewQuips[sessionRandom.nextInt(ewQuips.size)],
+                sfx = ComedySfxType.NORMAL
+            )
+        }
+    }
+
+    fun onTapChickenCell(index: Int) {
+        if (!canAcceptTap()) return
+        val board = _gameState.value.chickenBoard ?: return
+        when (board.cells.getOrNull(index)) {
+            ChickenCellType.CHICKEN -> {
+                val quips = listOf(R.string.quip_chicken_ok_1, R.string.quip_chicken_ok_2, R.string.quip_chicken_ok_3)
+                handleOutcome(
+                    isCorrect = true,
+                    basePoints = 65,
+                    quipRes = quips[sessionRandom.nextInt(quips.size)],
+                    sfx = ComedySfxType.BOING
+                )
+            }
+            ChickenCellType.CACTUS -> {
+                handleOutcome(
+                    isCorrect = false,
+                    basePoints = 0,
+                    quipRes = R.string.quip_chicken_cactus,
+                    sfx = ComedySfxType.NORMAL
+                )
+            }
+            else -> Unit
+        }
+    }
+
+    fun onPressComedyButton() {
+        if (!canAcceptTap()) return
+        val round = _gameState.value.dontPressRound ?: return
+        modeLoopJob?.cancel()
+        if (round.shouldPress) {
+            handleOutcome(
+                isCorrect = true,
+                basePoints = 65,
+                quipRes = R.string.quip_btn_tap_ok,
+                sfx = ComedySfxType.BOING
+            )
+        } else {
+            handleOutcome(
+                isCorrect = false,
+                basePoints = 0,
+                quipRes = R.string.quip_btn_fail_press,
+                sfx = ComedySfxType.NORMAL
+            )
+        }
+    }
+
+    fun onTapSpotterCell(index: Int) {
+        if (!canAcceptTap()) return
+        val puzzle = _gameState.value.spotterPuzzle ?: return
+        if (index == puzzle.oddIndex) {
+            val quips = listOf(R.string.quip_spot_ok_1, R.string.quip_spot_ok_2)
+            handleOutcome(
+                isCorrect = true,
+                basePoints = 55,
+                quipRes = quips[sessionRandom.nextInt(quips.size)],
+                sfx = ComedySfxType.NORMAL
+            )
+        } else {
+            handleOutcome(
+                isCorrect = false,
+                basePoints = 0,
+                quipRes = R.string.quip_spot_wrong,
+                sfx = ComedySfxType.NORMAL
+            )
+        }
+    }
+
+    fun onTapMathAnswer(selected: Int) {
         if (!canAcceptTap()) return
         val puzzle = _gameState.value.mathPuzzle ?: return
-        handleAnswerOutcome(selected == puzzle.correctAnswer, basePoints = 50)
-    }
-
-    fun submitNumberBubbleTap(tappedNumber: Int) {
-        if (!canAcceptTap(65L)) return
-        val st = _gameState.value
-        val puzzle = st.numberPopPuzzle ?: return
-        if (st.numberPopNextIndex !in puzzle.targetNumbers.indices) return
-        val expected = puzzle.targetNumbers[st.numberPopNextIndex]
-        if (tappedNumber == expected) {
-            val nextIdx = st.numberPopNextIndex + 1
-            if (nextIdx >= puzzle.targetNumbers.size) {
-                handleAnswerOutcome(isCorrect = true, basePoints = 85)
-            } else {
-                soundManager.playTick(progress.value.soundEnabled)
-                _gameState.update {
-                    it.copy(
-                        numberPopNextIndex = nextIdx,
-                        numberPopPopped = it.numberPopPopped + tappedNumber
-                    )
-                }
-            }
+        if (selected == puzzle.correctAnswer) {
+            val quips = listOf(R.string.quip_math_ok_1, R.string.quip_math_ok_2)
+            handleOutcome(
+                isCorrect = true,
+                basePoints = 55,
+                quipRes = quips[sessionRandom.nextInt(quips.size)],
+                sfx = ComedySfxType.NORMAL
+            )
         } else {
-            soundManager.playWrong(progress.value.soundEnabled)
-            _gameState.update {
-                it.copy(
-                    wrongCount = it.wrongCount + 1,
-                    currentStreak = 0,
-                    feedback = AnswerFeedback.WRONG,
-                    popupEventId = it.popupEventId + 1,
-                    popupText = "Oops!",
-                    popupPositive = false
-                )
-            }
-            scheduleFeedbackReset()
+            val quips = listOf(R.string.quip_math_wrong_1, R.string.quip_math_wrong_2)
+            handleOutcome(
+                isCorrect = false,
+                basePoints = 0,
+                quipRes = quips[sessionRandom.nextInt(quips.size)],
+                sfx = ComedySfxType.NORMAL
+            )
         }
     }
 
-    fun submitOddOneOutTap(index: Int) {
-        if (!canAcceptTap()) return
-        val puzzle = _gameState.value.oddOneOutPuzzle ?: return
-        handleAnswerOutcome(index == puzzle.oddIndex, basePoints = 55)
-    }
-
-    fun submitColorTrapAnswer(selected: ColorChoice) {
-        if (!canAcceptTap()) return
-        val puzzle = _gameState.value.colorTrapPuzzle ?: return
-        handleAnswerOutcome(selected == puzzle.correctAnswer, basePoints = 55)
-    }
-
-    fun submitMemoryCellTap(cellIndex: Int) {
-        val st = _gameState.value
-        if (st.isPaused || st.isFinished || st.memoryIsShowing) return
-        val puzzle = st.memoryPuzzle ?: return
-        val isStepRight = MemoryFlashEngine.isStepCorrect(puzzle, st.memoryInputStep, cellIndex)
-        if (!isStepRight) {
-            handleAnswerOutcome(isCorrect = false, basePoints = 75)
-            return
-        }
-        val nextStep = st.memoryInputStep + 1
-        if (nextStep >= puzzle.sequence.size) {
-            _gameState.update { it.copy(memoryRound = it.memoryRound + 1) }
-            handleAnswerOutcome(isCorrect = true, basePoints = 85)
-        } else {
-            soundManager.playTick(progress.value.soundEnabled)
-            _gameState.update {
-                it.copy(
-                    memoryInputStep = nextStep,
-                    memoryTappedCells = it.memoryTappedCells + cellIndex
-                )
-            }
-        }
-    }
-
-    fun submitReflexTap() {
-        val st = _gameState.value
-        if (st.isPaused || st.isFinished) return
-        when (st.reflexPhase) {
-            ReflexPhase.WAITING -> {
-                modeEffectJob?.cancel()
-                soundManager.playWrong(progress.value.soundEnabled)
-                _gameState.update {
-                    it.copy(
-                        wrongCount = it.wrongCount + 1,
-                        currentStreak = 0,
-                        reflexPhase = ReflexPhase.TOO_EARLY,
-                        feedback = AnswerFeedback.WRONG,
-                        popupEventId = it.popupEventId + 1,
-                        popupText = "Too Early!",
-                        popupPositive = false
-                    )
-                }
-                scheduleFeedbackReset()
-                modeEffectJob = viewModelScope.launch {
-                    delay(650L)
-                    if (!_gameState.value.isPaused && !_gameState.value.isFinished) {
-                        scheduleReflexTrigger()
-                    }
-                }
-            }
-            ReflexPhase.READY -> {
-                val reactionMs = (SystemClock.elapsedRealtime() - st.reflexReadyTimestampMs).coerceAtLeast(1L)
-                val basePts = ReflexRushEngine.scoreForReactionMs(reactionMs)
-                _gameState.update { it.copy(reflexLastReactionMs = reactionMs) }
-                handleAnswerOutcome(isCorrect = true, basePoints = basePts)
-            }
-            ReflexPhase.TOO_EARLY -> Unit
-        }
-    }
-
-    private fun handleAnswerOutcome(isCorrect: Boolean, basePoints: Int) {
+    private fun handleOutcome(
+        isCorrect: Boolean,
+        basePoints: Int,
+        @StringRes quipRes: Int,
+        sfx: ComedySfxType
+    ) {
         val st = _gameState.value
         val soundOn = progress.value.soundEnabled
 
@@ -351,15 +377,22 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
             val gained = ProgressionEngine.calculatePoints(basePoints, st.currentStreak)
             val newCorrect = st.correctCount + 1
 
-            if (newMult > prevMult) soundManager.playCombo(soundOn) else soundManager.playCorrect(soundOn)
+            if (newMult > prevMult) {
+                soundManager.playCombo(soundOn)
+            } else {
+                when (sfx) {
+                    ComedySfxType.SLAP -> soundManager.playSlap(soundOn)
+                    ComedySfxType.BOING -> soundManager.playBoing(soundOn)
+                    ComedySfxType.NORMAL -> soundManager.playCorrect(soundOn)
+                }
+            }
 
             val nextSubMode = if (st.rootMode == GameMode.MIX_RELAY) {
                 MixRelayCoordinator.activeSubModeForCorrectCount(newCorrect)
             } else {
                 st.currentSubMode
             }
-            val switchedMode = st.rootMode == GameMode.MIX_RELAY && nextSubMode != st.currentSubMode
-            val popupMsg = if (newMult > prevMult) "+$gained 🔥 x$newMult" else "+$gained"
+            val switched = st.rootMode == GameMode.MIX_RELAY && nextSubMode != st.currentSubMode
 
             _gameState.update {
                 it.copy(
@@ -369,15 +402,16 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                     maxComboMultiplier = maxOf(it.maxComboMultiplier, newMult),
                     currentSubMode = nextSubMode,
                     feedback = AnswerFeedback.CORRECT,
-                    popupEventId = it.popupEventId + 1,
-                    popupText = popupMsg,
-                    popupPositive = true,
-                    relayBannerMode = if (switchedMode) nextSubMode else null
+                    reactionEventId = it.reactionEventId + 1,
+                    reactionQuipRes = quipRes,
+                    reactionPointsDelta = gained,
+                    reactionPositive = true,
+                    relayBannerMode = if (switched) nextSubMode else null
                 )
             }
             scheduleFeedbackReset()
             val difficulty = (1 + newCorrect / 5).coerceAtMost(5)
-            loadNextPuzzle(nextSubMode, difficultyLevel = difficulty, memoryRound = _gameState.value.memoryRound)
+            loadNextPuzzle(nextSubMode, difficultyLevel = difficulty)
         } else {
             soundManager.playWrong(soundOn)
             _gameState.update {
@@ -385,97 +419,114 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                     wrongCount = it.wrongCount + 1,
                     currentStreak = 0,
                     feedback = AnswerFeedback.WRONG,
-                    popupEventId = it.popupEventId + 1,
-                    popupText = "Miss!",
-                    popupPositive = false
+                    reactionEventId = it.reactionEventId + 1,
+                    reactionQuipRes = quipRes,
+                    reactionPointsDelta = 0,
+                    reactionPositive = false
                 )
             }
             scheduleFeedbackReset()
             val difficulty = (1 + st.correctCount / 5).coerceAtMost(5)
-            loadNextPuzzle(st.currentSubMode, difficultyLevel = difficulty, memoryRound = st.memoryRound)
+            loadNextPuzzle(st.currentSubMode, difficultyLevel = difficulty)
         }
     }
 
-    private fun loadNextPuzzle(subMode: GameMode, difficultyLevel: Int, memoryRound: Int) {
-        modeEffectJob?.cancel()
+    private fun loadNextPuzzle(subMode: GameMode, difficultyLevel: Int) {
+        modeLoopJob?.cancel()
         puzzleCounter++
         val pid = puzzleCounter
+
         when (subMode) {
-            GameMode.QUICK_MATH -> {
-                val p = QuickMathEngine.generate(difficultyLevel, pid, sessionRandom)
-                _gameState.update { it.copy(mathPuzzle = p) }
+            GameMode.MOSQUITO_SLAP -> {
+                val board = MosquitoSlapEngine.generate(difficultyLevel, pid, sessionRandom)
+                _gameState.update { it.copy(mosquitoBoard = board) }
+                scheduleMosquitoBuzz(difficultyLevel)
             }
-            GameMode.NUMBER_POP -> {
-                val p = NumberPopEngine.generate(difficultyLevel, pid, sessionRandom)
-                _gameState.update {
-                    it.copy(
-                        numberPopPuzzle = p,
-                        numberPopNextIndex = 0,
-                        numberPopPopped = emptySet()
-                    )
-                }
+            GameMode.FEED_PANDA -> {
+                val puzzle = FeedPandaEngine.generate(pid, sessionRandom)
+                _gameState.update { it.copy(pandaPuzzle = puzzle) }
             }
-            GameMode.ODD_ONE_OUT -> {
-                val p = OddOneOutEngine.generate(difficultyLevel, pid, sessionRandom)
-                _gameState.update { it.copy(oddOneOutPuzzle = p) }
+            GameMode.CATCH_CHICKEN -> {
+                val prev = _gameState.value.chickenBoard?.chickenIndex ?: -1
+                val board = CatchChickenEngine.generate(difficultyLevel, pid, prev, sessionRandom)
+                _gameState.update { it.copy(chickenBoard = board) }
+                scheduleChickenHop(difficultyLevel)
             }
-            GameMode.COLOR_TRAP -> {
-                val p = ColorTrapEngine.generate(pid, sessionRandom)
-                _gameState.update { it.copy(colorTrapPuzzle = p) }
+            GameMode.DONT_PRESS -> {
+                val round = DontPressEngine.generate(difficultyLevel, pid, sessionRandom)
+                _gameState.update { it.copy(dontPressRound = round, dontPressProgress = 1f) }
+                startDontPressTimer(round)
             }
-            GameMode.MEMORY_FLASH -> {
-                val p = MemoryFlashEngine.generate(memoryRound, pid, sessionRandom)
-                _gameState.update {
-                    it.copy(
-                        memoryPuzzle = p,
-                        memoryInputStep = 0,
-                        memoryTappedCells = emptySet(),
-                        memoryIsShowing = true,
-                        memoryHighlightedCell = null
-                    )
-                }
-                playMemorySequence(p)
+            GameMode.SILLY_SPOTTER -> {
+                val puzzle = SillySpotterEngine.generate(pid, sessionRandom)
+                _gameState.update { it.copy(spotterPuzzle = puzzle) }
             }
-            GameMode.REFLEX_RUSH -> scheduleReflexTrigger()
-            GameMode.MIX_RELAY -> loadNextPuzzle(GameMode.ODD_ONE_OUT, difficultyLevel, memoryRound)
+            GameMode.SILLY_MATH -> {
+                val puzzle = SillyMathEngine.generate(difficultyLevel, pid, sessionRandom)
+                _gameState.update { it.copy(mathPuzzle = puzzle) }
+            }
+            GameMode.MIX_RELAY -> loadNextPuzzle(GameMode.MOSQUITO_SLAP, difficultyLevel)
         }
     }
 
-    private fun playMemorySequence(puzzle: MemoryPuzzle) {
-        modeEffectJob?.cancel()
-        modeEffectJob = viewModelScope.launch {
-            _gameState.update {
-                it.copy(
-                    memoryIsShowing = true,
-                    memoryHighlightedCell = null,
-                    memoryInputStep = 0,
-                    memoryTappedCells = emptySet()
-                )
+    private fun scheduleMosquitoBuzz(difficultyLevel: Int) {
+        modeLoopJob?.cancel()
+        modeLoopJob = viewModelScope.launch {
+            delay(MosquitoSlapEngine.autoMoveDelayMs(difficultyLevel))
+            val st = _gameState.value
+            if (!st.isPaused && !st.isFinished && st.currentSubMode == GameMode.MOSQUITO_SLAP) {
+                puzzleCounter++
+                val fresh = MosquitoSlapEngine.generate(difficultyLevel, puzzleCounter, sessionRandom)
+                _gameState.update { it.copy(mosquitoBoard = fresh) }
+                scheduleMosquitoBuzz(difficultyLevel)
             }
-            delay(320L)
-            for (cell in puzzle.sequence) {
-                if (_gameState.value.isPaused || _gameState.value.isFinished) return@launch
-                _gameState.update { it.copy(memoryHighlightedCell = cell) }
-                soundManager.playTick(progress.value.soundEnabled)
-                delay(430L)
-                _gameState.update { it.copy(memoryHighlightedCell = null) }
-                delay(150L)
-            }
-            _gameState.update { it.copy(memoryIsShowing = false, memoryHighlightedCell = null) }
         }
     }
 
-    private fun scheduleReflexTrigger() {
-        modeEffectJob?.cancel()
-        _gameState.update { it.copy(reflexPhase = ReflexPhase.WAITING) }
-        val waitMs = ReflexRushEngine.nextDelayMs(sessionRandom)
-        modeEffectJob = viewModelScope.launch {
-            delay(waitMs)
-            if (!_gameState.value.isPaused && !_gameState.value.isFinished) {
-                _gameState.update {
-                    it.copy(
-                        reflexPhase = ReflexPhase.READY,
-                        reflexReadyTimestampMs = SystemClock.elapsedRealtime()
+    private fun scheduleChickenHop(difficultyLevel: Int) {
+        modeLoopJob?.cancel()
+        modeLoopJob = viewModelScope.launch {
+            delay(CatchChickenEngine.hopDelayMs(difficultyLevel))
+            val st = _gameState.value
+            if (!st.isPaused && !st.isFinished && st.currentSubMode == GameMode.CATCH_CHICKEN) {
+                puzzleCounter++
+                val prev = st.chickenBoard?.chickenIndex ?: -1
+                val fresh = CatchChickenEngine.generate(difficultyLevel, puzzleCounter, prev, sessionRandom)
+                _gameState.update { it.copy(chickenBoard = fresh) }
+                scheduleChickenHop(difficultyLevel)
+            }
+        }
+    }
+
+    private fun startDontPressTimer(round: DontPressRound) {
+        modeLoopJob?.cancel()
+        modeLoopJob = viewModelScope.launch {
+            val stepMs = 40L
+            val totalSteps = (round.durationMs / stepMs).toInt().coerceAtLeast(1)
+            for (step in 1..totalSteps) {
+                delay(stepMs)
+                val st = _gameState.value
+                if (st.isPaused || st.isFinished || st.dontPressRound?.id != round.id) return@launch
+                val rem = 1f - (step.toFloat() / totalSteps.toFloat())
+                _gameState.update { it.copy(dontPressProgress = rem.coerceIn(0f, 1f)) }
+            }
+            val st = _gameState.value
+            if (!st.isPaused && !st.isFinished && st.dontPressRound?.id == round.id) {
+                if (!round.shouldPress) {
+                    // Player successfully resisted pressing the forbidden button!
+                    handleOutcome(
+                        isCorrect = true,
+                        basePoints = 75,
+                        quipRes = R.string.quip_btn_resist_ok,
+                        sfx = ComedySfxType.NORMAL
+                    )
+                } else {
+                    // Player missed tapping when told to tap!
+                    handleOutcome(
+                        isCorrect = false,
+                        basePoints = 0,
+                        quipRes = R.string.quip_btn_fail_miss,
+                        sfx = ComedySfxType.NORMAL
                     )
                 }
             }
@@ -485,8 +536,8 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     private fun scheduleFeedbackReset() {
         feedbackJob?.cancel()
         feedbackJob = viewModelScope.launch {
-            delay(420L)
-            _gameState.update { it.copy(feedback = AnswerFeedback.NONE) }
+            delay(460L)
+            _gameState.update { it.copy(feedback = AnswerFeedback.NONE, pandaMood = PandaMood.HUNGRY) }
             delay(850L)
             _gameState.update { it.copy(relayBannerMode = null) }
         }
@@ -514,7 +565,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
 
     private fun cancelAllJobs() {
         timerJob?.cancel()
-        modeEffectJob?.cancel()
+        modeLoopJob?.cancel()
         feedbackJob?.cancel()
     }
 

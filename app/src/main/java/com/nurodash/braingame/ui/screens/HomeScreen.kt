@@ -67,7 +67,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        // Compact Profile Header Bar (Avatar + Level XP + Coins + Streak)
+        // Compact Profile + Level XP + Streak + Coins Card
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -106,50 +106,24 @@ fun HomeScreen(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // Streak pill
-                            Surface(
-                                color = BrandOrange.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(999.dp)
-                            ) {
+                            Surface(color = BrandOrange.copy(alpha = 0.14f), shape = RoundedCornerShape(999.dp)) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = BrandOrange,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                    Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(3.dp))
-                                    Text(
-                                        text = "${progress.dailyStreak}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = BrandOrange
-                                    )
+                                    Text(text = "${progress.dailyStreak}", style = MaterialTheme.typography.labelLarge, color = BrandOrange)
                                 }
                             }
-                            // Coins pill
-                            Surface(
-                                color = BrandGold.copy(alpha = 0.18f),
-                                shape = RoundedCornerShape(999.dp)
-                            ) {
+                            Surface(color = BrandGold.copy(alpha = 0.18f), shape = RoundedCornerShape(999.dp)) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Stars,
-                                        contentDescription = null,
-                                        tint = Color(0xFFD97706),
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                    Icon(Icons.Rounded.Stars, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(3.dp))
-                                    Text(
-                                        text = tr(R.string.home_coins_fmt, progress.coins),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = Color(0xFFD97706)
-                                    )
+                                    Text(text = tr(R.string.home_coins_fmt, progress.coins), style = MaterialTheme.typography.labelLarge, color = Color(0xFFD97706))
                                 }
                             }
                         }
@@ -159,52 +133,34 @@ fun HomeScreen(
                         progress.xpRequiredForNextLevel.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
                     LinearProgressIndicator(
                         progress = { xpFraction },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(999.dp))
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp))
                     )
                 }
             }
         }
 
-        // Flagship Pulsing Gradient Hero CTA: 60s Mix Relay
+        // Hero Pulsing CTA: 60s Comedy Mix Relay
         item {
             BouncyGradientCard(
                 colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary),
                 onClick = { onSelectMode(GameMode.MIX_RELAY) },
                 cornerRadius = 20.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        scaleX = heroPulse
-                        scaleY = heroPulse
-                    }
+                modifier = Modifier.fillMaxWidth().graphicsLayer {
+                    scaleX = heroPulse
+                    scaleY = heroPulse
+                }
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "⚡ ${tr(R.string.home_play_relay)}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White
-                        )
+                        Text(text = "😂 ${tr(R.string.home_play_relay)}", style = MaterialTheme.typography.titleLarge, color = Color.White)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = tr(R.string.home_play_relay_sub),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.88f)
-                        )
+                        Text(text = tr(R.string.home_play_relay_sub), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
+                        Surface(color = Color.Black.copy(alpha = 0.22f), shape = RoundedCornerShape(999.dp)) {
                             Text(
                                 text = tr(R.string.home_best_fmt, progress.bestScores[GameMode.MIX_RELAY] ?: 0),
                                 style = MaterialTheme.typography.labelLarge,
@@ -215,24 +171,16 @@ fun HomeScreen(
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f)),
+                        modifier = Modifier.size(50.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
-                        )
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
                     }
                 }
             }
         }
 
-        // Daily Dash + 7-Day Visual Streak Pills
+        // Daily Comedy Dash + 7-Day Streak Row
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -246,10 +194,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "📅 ${tr(R.string.home_daily_title)}",
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                            Text(text = "📅 ${tr(R.string.home_daily_title)}", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 text = tr(R.string.home_daily_sub, todayIso),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -259,18 +204,12 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = onStartDaily,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (dailyCompleted) BrandEmerald else BrandViolet
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (dailyCompleted) BrandEmerald else BrandViolet),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             if (dailyCompleted) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
                             }
                             Text(
@@ -280,14 +219,8 @@ fun HomeScreen(
                         }
                     }
 
-                    // 7-Day visual streak meter
-                    val activeDays = (progress.dailyStreak % 7).let { rem ->
-                        if (progress.dailyStreak > 0 && rem == 0) 7 else rem
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    val activeDays = (progress.dailyStreak % 7).let { rem -> if (progress.dailyStreak > 0 && rem == 0) 7 else rem }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         for (day in 1..7) {
                             val lit = day <= activeDays
                             Surface(
@@ -295,10 +228,7 @@ fun HomeScreen(
                                 color = if (lit) BrandOrange.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                 modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
                             ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.padding(vertical = 5.dp)
-                                ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 5.dp)) {
                                     Text(text = if (lit) "🔥" else "○", fontSize = 12.sp)
                                     Text(
                                         text = "D$day",
@@ -314,25 +244,16 @@ fun HomeScreen(
             }
         }
 
-        // Section Header
         item {
-            Text(
-                text = tr(R.string.home_modes_header),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 2.dp)
-            )
+            Text(text = tr(R.string.home_modes_header), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 2.dp))
         }
 
-        // Compact 2-Column Colorful Bouncy Mode Grid
         val modePairs = GameMode.individualModes.chunked(2)
         items(modePairs.size) { rowIdx ->
             val pair = modePairs[rowIdx]
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (mode in pair) {
-                    ColorfulModeCard(
+                    FunnyModeCard(
                         mode = mode,
                         bestScore = progress.bestScores[mode] ?: 0,
                         onClick = { onSelectMode(mode) },
@@ -345,7 +266,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun ColorfulModeCard(
+private fun FunnyModeCard(
     mode: GameMode,
     bestScore: Int,
     onClick: () -> Unit,
@@ -358,9 +279,7 @@ private fun ColorfulModeCard(
         modifier = modifier.height(108.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(13.dp),
+            modifier = Modifier.fillMaxSize().padding(13.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -369,18 +288,12 @@ private fun ColorfulModeCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.24f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = mode.emoji, fontSize = 19.sp)
+                    Text(text = mode.emoji, fontSize = 20.sp)
                 }
-                Surface(
-                    color = Color.Black.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(999.dp)
-                ) {
+                Surface(color = Color.Black.copy(alpha = 0.22f), shape = RoundedCornerShape(999.dp)) {
                     Text(
                         text = tr(R.string.home_best_fmt, bestScore),
                         color = Color.White,
@@ -390,12 +303,7 @@ private fun ColorfulModeCard(
                     )
                 }
             }
-            Text(
-                text = tr(mode.titleRes()),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
-                maxLines = 1
-            )
+            Text(text = tr(mode.titleRes()), style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
         }
     }
 }

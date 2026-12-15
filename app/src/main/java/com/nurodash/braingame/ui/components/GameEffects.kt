@@ -37,15 +37,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Tactile spring-bouncy clickable card container with gradient background.
- */
 @Composable
 fun BouncyGradientCard(
     colors: List<Color>,
@@ -58,12 +56,12 @@ fun BouncyGradientCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.94f else 1f,
+        targetValue = if (isPressed && enabled) 0.93f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "bouncy_scale"
+        label = "bouncy_card"
     )
     val shape = RoundedCornerShape(cornerRadius)
 
@@ -85,9 +83,6 @@ fun BouncyGradientCard(
     )
 }
 
-/**
- * Tactile bouncy button surface for crisp arcade answer tiles.
- */
 @Composable
 fun BouncySurfaceTile(
     color: Color,
@@ -101,12 +96,12 @@ fun BouncySurfaceTile(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.91f else 1f,
+        targetValue = if (isPressed && enabled) 0.89f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "tile_scale"
+        label = "bouncy_tile"
     )
 
     Surface(
@@ -126,10 +121,10 @@ fun BouncySurfaceTile(
 }
 
 /**
- * Floating "+Points" arcade popup that rises and fades smoothly on every score event.
+ * Hilarious floating comedy reaction bubble ("চটাস! মশা ভর্তা! 💥 +60")
  */
 @Composable
-fun FloatingScorePopup(
+fun FloatingComedyReaction(
     text: String,
     eventId: Int,
     isPositive: Boolean,
@@ -142,15 +137,15 @@ fun FloatingScorePopup(
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing)
         )
     }
 
     val p = progress.value
     if (p < 0.99f) {
-        val alpha = (1f - (p * p)).coerceIn(0f, 1f)
-        val translateY = -p * 78f
-        val scale = if (p < 0.25f) 0.8f + p * 1.4f else 1.15f - (p - 0.25f) * 0.2f
+        val alpha = if (p < 0.65f) 1f else ((1f - p) / 0.35f).coerceIn(0f, 1f)
+        val translateY = -p * 54f
+        val scale = if (p < 0.2f) 0.78f + p * 1.4f else 1.06f - (p - 0.2f) * 0.1f
 
         Surface(
             color = if (isPositive) Color(0xFF10B981) else Color(0xFFEF4444),
@@ -166,17 +161,15 @@ fun FloatingScorePopup(
             Text(
                 text = text,
                 color = Color.White,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
             )
         }
     }
 }
 
-/**
- * Smooth pulsing scale factor for Hero CTAs and Speed Tap targets.
- */
 @Composable
 fun rememberPulseScale(minScale: Float = 0.97f, maxScale: Float = 1.04f, durationMs: Int = 950): Float {
     val infinite = rememberInfiniteTransition(label = "pulse_transition")
@@ -192,6 +185,21 @@ fun rememberPulseScale(minScale: Float = 0.97f, maxScale: Float = 1.04f, duratio
     return scale
 }
 
+@Composable
+fun rememberWiggleDegrees(amplitude: Float = 7f, durationMs: Int = 260): Float {
+    val infinite = rememberInfiniteTransition(label = "wiggle_transition")
+    val angle by infinite.animateFloat(
+        initialValue = -amplitude,
+        targetValue = amplitude,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = durationMs, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "wiggle_angle"
+    )
+    return angle
+}
+
 private data class ConfettiPiece(
     val xFraction: Float,
     val startDelay: Float,
@@ -203,9 +211,6 @@ private data class ConfettiPiece(
     val color: Color
 )
 
-/**
- * Lightweight, zero-dependency celebratory confetti burst rendered on Compose Canvas.
- */
 @Composable
 fun ConfettiBurstOverlay(modifier: Modifier = Modifier) {
     val pieces = remember {

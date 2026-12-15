@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 private val Context.nuroDashDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "nurodash_progress_v1"
+    name = "nurodash_comedy_v1"
 )
 
 class ProgressRepository(private val context: Context) {
@@ -68,9 +68,9 @@ class ProgressRepository(private val context: Context) {
             val achievements = (prefs[Keys.ACHIEVEMENTS] ?: emptySet())
                 .mapNotNull { AchievementId.fromId(it) }
                 .toSet()
-            val unlockedAvatars = ((prefs[Keys.UNLOCKED_AVATARS] ?: setOf(AvatarBadge.SPARK.id))
+            val unlockedAvatars = ((prefs[Keys.UNLOCKED_AVATARS] ?: setOf(AvatarBadge.GOOFY.id))
                 .map { AvatarBadge.fromId(it) }
-                .toSet()) + AvatarBadge.SPARK
+                .toSet()) + AvatarBadge.GOOFY
             val unlockedPalettes = ((prefs[Keys.UNLOCKED_PALETTES] ?: setOf(AccentPalette.OCEAN.id))
                 .map { AccentPalette.fromId(it) }
                 .toSet()) + AccentPalette.OCEAN
@@ -88,7 +88,7 @@ class ProgressRepository(private val context: Context) {
                 playedModes = played,
                 unlockedAchievements = achievements,
                 unlockedAvatars = unlockedAvatars,
-                selectedAvatar = AvatarBadge.fromId(prefs[Keys.SELECTED_AVATAR] ?: AvatarBadge.SPARK.id),
+                selectedAvatar = AvatarBadge.fromId(prefs[Keys.SELECTED_AVATAR] ?: AvatarBadge.GOOFY.id),
                 unlockedPalettes = unlockedPalettes,
                 selectedPalette = AccentPalette.fromId(prefs[Keys.SELECTED_PALETTE] ?: AccentPalette.OCEAN.id),
                 themeMode = AppThemeMode.fromId(prefs[Keys.THEME_MODE] ?: AppThemeMode.SYSTEM.id),
@@ -155,8 +155,8 @@ class ProgressRepository(private val context: Context) {
             prefs[Keys.LAST_DAILY_DATE] = ""
             prefs[Keys.PLAYED_MODES] = emptySet()
             prefs[Keys.ACHIEVEMENTS] = emptySet()
-            prefs[Keys.UNLOCKED_AVATARS] = setOf(AvatarBadge.SPARK.id)
-            prefs[Keys.SELECTED_AVATAR] = AvatarBadge.SPARK.id
+            prefs[Keys.UNLOCKED_AVATARS] = setOf(AvatarBadge.GOOFY.id)
+            prefs[Keys.SELECTED_AVATAR] = AvatarBadge.GOOFY.id
             prefs[Keys.UNLOCKED_PALETTES] = setOf(AccentPalette.OCEAN.id)
             prefs[Keys.SELECTED_PALETTE] = AccentPalette.OCEAN.id
             for (mode in GameMode.entries) {

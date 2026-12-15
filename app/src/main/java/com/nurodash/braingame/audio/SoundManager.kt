@@ -9,6 +9,8 @@ class SoundManager(context: Context) {
 
     private val soundPool: SoundPool
     private val sfxCorrect: Int
+    private val sfxSlap: Int
+    private val sfxBoing: Int
     private val sfxWrong: Int
     private val sfxCombo: Int
     private val sfxTick: Int
@@ -22,11 +24,13 @@ class SoundManager(context: Context) {
             .build()
 
         soundPool = SoundPool.Builder()
-            .setMaxStreams(5)
+            .setMaxStreams(6)
             .setAudioAttributes(attributes)
             .build()
 
         sfxCorrect = soundPool.load(context, R.raw.sfx_correct, 1)
+        sfxSlap = soundPool.load(context, R.raw.sfx_slap, 1)
+        sfxBoing = soundPool.load(context, R.raw.sfx_boing, 1)
         sfxWrong = soundPool.load(context, R.raw.sfx_wrong, 1)
         sfxCombo = soundPool.load(context, R.raw.sfx_combo, 1)
         sfxTick = soundPool.load(context, R.raw.sfx_tick, 1)
@@ -34,15 +38,23 @@ class SoundManager(context: Context) {
     }
 
     fun playCorrect(enabled: Boolean) {
-        if (enabled && !released) soundPool.play(sfxCorrect, 0.85f, 0.85f, 1, 0, 1.0f)
+        if (enabled && !released) soundPool.play(sfxCorrect, 0.88f, 0.88f, 1, 0, 1.0f)
+    }
+
+    fun playSlap(enabled: Boolean) {
+        if (enabled && !released) soundPool.play(sfxSlap, 0.95f, 0.95f, 1, 0, 1.0f)
+    }
+
+    fun playBoing(enabled: Boolean) {
+        if (enabled && !released) soundPool.play(sfxBoing, 0.92f, 0.92f, 1, 0, 1.0f)
     }
 
     fun playWrong(enabled: Boolean) {
-        if (enabled && !released) soundPool.play(sfxWrong, 0.85f, 0.85f, 1, 0, 1.0f)
+        if (enabled && !released) soundPool.play(sfxWrong, 0.9f, 0.9f, 1, 0, 1.0f)
     }
 
     fun playCombo(enabled: Boolean) {
-        if (enabled && !released) soundPool.play(sfxCombo, 0.92f, 0.92f, 1, 0, 1.0f)
+        if (enabled && !released) soundPool.play(sfxCombo, 0.95f, 0.95f, 1, 0, 1.0f)
     }
 
     fun playTick(enabled: Boolean) {
