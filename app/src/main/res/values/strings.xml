@@ -99,7 +99,7 @@
     <string name="ach_high_scorer_title">1,000 Club</string>
     <string name="ach_high_scorer_desc">Score at least 1,000 points in a single game.</string>
     <string name="ach_sharpshooter_title">Sharpshooter</string>
-    <string name="ach_sharpshooter_desc">Finish a game with 90%+ accuracy (min 10 answers).</string>
+    <string name="ach_sharpshooter_desc">Finish a game with at least 90% accuracy (min 10 answers).</string>
     <string name="ach_daily_hero_title">Daily Challenger</string>
     <string name="ach_daily_hero_desc">Complete a Daily Dash challenge.</string>
     <string name="ach_explorer_title">Mode Explorer</string>
