@@ -12,7 +12,7 @@
     <string name="onboarding_body_1">Challenge your focus, speed, and logic in fast 60-second bursts.</string>
     <string name="onboarding_title_2">60s Mix Relay &amp; 6 Modes</string>
     <string name="onboarding_body_2">Switch seamlessly between Math, Memory, Reflex, Color Trap, Odd One Out, and Patterns.</string>
-    <string name="onboarding_title_3">100% Offline &amp; Private</string>
+    <string name="onboarding_title_3" formatted="false">100% Offline &amp; Private</string>
     <string name="onboarding_body_3">Play anywhere without internet. No ads, no login, and your progress stays on your phone.</string>
     <string name="home_level_fmt">Level %1$d</string>
     <string name="home_xp_fmt">%1$d / %2$d XP</string>
@@ -99,7 +99,7 @@
     <string name="ach_high_scorer_title">1,000 Club</string>
     <string name="ach_high_scorer_desc">Score at least 1,000 points in a single game.</string>
     <string name="ach_sharpshooter_title">Sharpshooter</string>
-    <string name="ach_sharpshooter_desc">Finish a game with at least 90% accuracy (min 10 answers).</string>
+    <string name="ach_sharpshooter_desc" formatted="false">Finish a game with at least 90% accuracy (min 10 answers).</string>
     <string name="ach_daily_hero_title">Daily Challenger</string>
     <string name="ach_daily_hero_desc">Complete a Daily Dash challenge.</string>
     <string name="ach_explorer_title">Mode Explorer</string>
@@ -121,7 +121,7 @@
     <string name="settings_haptics">Haptic Feedback</string>
     <string name="settings_haptics_sub">Subtle vibration on taps and combos</string>
     <string name="settings_privacy_title">Privacy &amp; About</string>
-    <string name="settings_privacy_sub">100% offline • No data collected • Casual game</string>
+    <string name="settings_privacy_sub" formatted="false">100% offline • No data collected • Casual game</string>
     <string name="privacy_dialog_title">Offline &amp; Private by Design</string>
     <string name="privacy_dialog_body">NuroDash v1.0.0 works completely offline with zero network permissions, no ads, and no tracking. Your scores and preferences stay locally on your device. This is a casual puzzle game for entertainment and makes no medical claims.</string>
     <string name="settings_reset">Reset All Progress</string>
