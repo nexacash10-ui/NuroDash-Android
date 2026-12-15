@@ -99,7 +99,7 @@
     <string name="ach_high_scorer_title">১,০০০ ক্লাব</string>
     <string name="ach_high_scorer_desc">এক খেলায় কমপক্ষে ১,০০০ পয়েন্ট স্কোর করুন।</string>
     <string name="ach_sharpshooter_title">নিখুঁত লক্ষ্যভেদী</string>
-    <string name="ach_sharpshooter_desc">কমপক্ষে ১০টি উত্তরসহ ৯০%+ সঠিকতায় খেলা শেষ করুন।</string>
+    <string name="ach_sharpshooter_desc">কমপক্ষে ১০টি উত্তরসহ অন্তত ৯০% সঠিকতায় খেলা শেষ করুন।</string>
     <string name="ach_daily_hero_title">ডেইলি চ্যালেঞ্জার</string>
     <string name="ach_daily_hero_desc">একটি ডেইলি ড্যাশ চ্যালেঞ্জ সম্পন্ন করুন।</string>
     <string name="ach_explorer_title">মোড এক্সপ্লোরার</string>
