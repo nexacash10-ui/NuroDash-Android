@@ -1,5 +1,6 @@
 package com.nurodash.braingame.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,9 +42,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nurodash.braingame.R
 import com.nurodash.braingame.domain.GameMode
+import com.nurodash.braingame.domain.LungiStyle
 import com.nurodash.braingame.domain.PlayerProgress
 import com.nurodash.braingame.ui.components.BouncyGradientCard
+import com.nurodash.braingame.ui.components.drawLungiChachaCharacter
 import com.nurodash.braingame.ui.components.rememberPulseScale
+import com.nurodash.braingame.ui.descRes
 import com.nurodash.braingame.ui.theme.BrandEmerald
 import com.nurodash.braingame.ui.theme.BrandGold
 import com.nurodash.braingame.ui.theme.BrandOrange
@@ -60,14 +64,14 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val dailyCompleted = progress.lastDailyDate == todayIso
-    val heroPulse = rememberPulseScale(0.985f, 1.015f, 1200)
+    val pulse = rememberPulseScale(0.985f, 1.015f, 1200)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(11.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Compact Profile + Level XP + Streak + Coins Card
+        // Compact Profile Bar (Level, XP, Streak, Free Coins)
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -83,12 +87,12 @@ fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(46.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = progress.selectedAvatar.emoji, fontSize = 22.sp)
+                                Text(text = progress.selectedRide.emoji, fontSize = 24.sp)
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
@@ -107,20 +111,14 @@ fun HomeScreen(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Surface(color = BrandOrange.copy(alpha = 0.14f), shape = RoundedCornerShape(999.dp)) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Row(modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = BrandOrange, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(3.dp))
                                     Text(text = "${progress.dailyStreak}", style = MaterialTheme.typography.labelLarge, color = BrandOrange)
                                 }
                             }
                             Surface(color = BrandGold.copy(alpha = 0.18f), shape = RoundedCornerShape(999.dp)) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Row(modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.Stars, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(3.dp))
                                     Text(text = tr(R.string.home_coins_fmt, progress.coins), style = MaterialTheme.typography.labelLarge, color = Color(0xFFD97706))
@@ -139,48 +137,56 @@ fun HomeScreen(
             }
         }
 
-        // Hero Pulsing CTA: 60s Comedy Mix Relay
+        // Crisp Badge Header
         item {
-            BouncyGradientCard(
-                colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary),
-                onClick = { onSelectMode(GameMode.MIX_RELAY) },
-                cornerRadius = 20.dp,
-                modifier = Modifier.fillMaxWidth().graphicsLayer {
-                    scaleX = heroPulse
-                    scaleY = heroPulse
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "😂 ${tr(R.string.home_play_relay)}", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = tr(R.string.home_play_relay_sub), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(color = Color.Black.copy(alpha = 0.22f), shape = RoundedCornerShape(999.dp)) {
-                            Text(
-                                text = tr(R.string.home_best_fmt, progress.bestScores[GameMode.MIX_RELAY] ?: 0),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = BrandGold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Box(
-                        modifier = Modifier.size(50.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
-                    }
+                Text(
+                    text = tr(R.string.home_hero_badge),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Surface(color = BrandGold.copy(alpha = 0.2f), shape = RoundedCornerShape(999.dp)) {
+                    Text(
+                        text = tr(R.string.home_stars_fmt, progress.totalStarsAll, 30),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color(0xFFB45309),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                    )
                 }
             }
         }
 
-        // Daily Comedy Dash + 7-Day Streak Row
+        // HERO GAME 1: LUNGI CHASE (SUBWAY-STYLE CHASE WITH CUSTOM DRAWN CHACHA!)
+        item {
+            HeroGameBannerCard(
+                mode = GameMode.LUNGI_RUN,
+                selectedLungi = progress.selectedLungi,
+                customEmoji = null,
+                starsEarned = progress.totalStarsFor(GameMode.LUNGI_RUN),
+                bestScore = progress.bestScores[GameMode.LUNGI_RUN] ?: 0,
+                pulse = pulse,
+                onClick = { onSelectMode(GameMode.LUNGI_RUN) }
+            )
+        }
+
+        // HERO GAME 2: CRAZY TURBO RICKSHAW RACE!
+        item {
+            HeroGameBannerCard(
+                mode = GameMode.CRAZY_RACE,
+                selectedLungi = progress.selectedLungi,
+                customEmoji = progress.selectedRide.emoji,
+                starsEarned = progress.totalStarsFor(GameMode.CRAZY_RACE),
+                bestScore = progress.bestScores[GameMode.CRAZY_RACE] ?: 0,
+                pulse = 1f,
+                onClick = { onSelectMode(GameMode.CRAZY_RACE) }
+            )
+        }
+
+        // Compact Daily Challenge + 7-Day Streak Row
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -243,67 +249,119 @@ fun HomeScreen(
                 }
             }
         }
-
-        item {
-            Text(text = tr(R.string.home_modes_header), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 2.dp))
-        }
-
-        val modePairs = GameMode.individualModes.chunked(2)
-        items(modePairs.size) { rowIdx ->
-            val pair = modePairs[rowIdx]
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (mode in pair) {
-                    FunnyModeCard(
-                        mode = mode,
-                        bestScore = progress.bestScores[mode] ?: 0,
-                        onClick = { onSelectMode(mode) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
     }
 }
 
 @Composable
-private fun FunnyModeCard(
+private fun HeroGameBannerCard(
     mode: GameMode,
+    selectedLungi: LungiStyle,
+    customEmoji: String?,
+    starsEarned: Int,
     bestScore: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    pulse: Float,
+    onClick: () -> Unit
 ) {
     BouncyGradientCard(
         colors = listOf(Color(mode.accentHex), Color(mode.secondaryHex)),
         onClick = onClick,
-        cornerRadius = 18.dp,
-        modifier = modifier.height(108.dp)
+        cornerRadius = 22.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pulse
+                scaleY = pulse
+            }
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(13.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .size(66.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.22f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (mode == GameMode.LUNGI_RUN) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                drawLungiChachaCharacter(
+                                    centerX = size.width * 0.5f,
+                                    baseY = size.height * 0.72f,
+                                    scale = 1.05f,
+                                    runPhase = 0.2f,
+                                    jumpHeightPx = 0f,
+                                    style = selectedLungi,
+                                    isTurbo = false,
+                                    isStumbled = false
+                                )
+                            }
+                        } else {
+                            Text(text = customEmoji ?: mode.emoji, fontSize = 36.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(text = tr(mode.titleRes()), style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = tr(mode.descRes()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.92f),
+                            maxLines = 2
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.24f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = mode.emoji, fontSize = 20.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(color = Color.Black.copy(alpha = 0.24f), shape = RoundedCornerShape(999.dp)) {
+                        Text(
+                            text = tr(R.string.home_stars_fmt, starsEarned, 15),
+                            color = BrandGold,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                    Surface(color = Color.Black.copy(alpha = 0.24f), shape = RoundedCornerShape(999.dp)) {
+                        Text(
+                            text = tr(R.string.home_best_fmt, bestScore),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
-                Surface(color = Color.Black.copy(alpha = 0.22f), shape = RoundedCornerShape(999.dp)) {
-                    Text(
-                        text = tr(R.string.home_best_fmt, bestScore),
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+
+                Surface(color = Color.White, shape = RoundedCornerShape(999.dp)) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = tr(R.string.home_play_now),
+                            color = Color(mode.accentHex),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = Color(mode.accentHex),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
-            Text(text = tr(mode.titleRes()), style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
         }
     }
 }

@@ -36,7 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nurodash.braingame.R
 import com.nurodash.braingame.domain.AccentPalette
-import com.nurodash.braingame.domain.AvatarBadge
+import com.nurodash.braingame.domain.FunnyRide
+import com.nurodash.braingame.domain.LungiStyle
 import com.nurodash.braingame.domain.PlayerProgress
 import com.nurodash.braingame.ui.nameRes
 import com.nurodash.braingame.ui.theme.BrandEmerald
@@ -46,14 +47,15 @@ import com.nurodash.braingame.ui.tr
 @Composable
 fun ShopScreen(
     progress: PlayerProgress,
-    onSelectAvatar: (AvatarBadge) -> Unit,
+    onSelectLungi: (LungiStyle) -> Unit,
+    onSelectRide: (FunnyRide) -> Unit,
     onSelectPalette: (AccentPalette) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         item {
             Row(
@@ -76,13 +78,73 @@ fun ShopScreen(
             }
         }
 
-        item { Text(text = tr(R.string.shop_avatars_header), style = MaterialTheme.typography.titleLarge) }
+        // Lungi & Gamcha Wardrobe
+        item { Text(text = tr(R.string.shop_lungi_header), style = MaterialTheme.typography.titleLarge) }
 
-        items(AvatarBadge.entries.size) { idx ->
-            val avatar = AvatarBadge.entries[idx]
-            val unlocked = avatar in progress.unlockedAvatars
-            val equipped = progress.selectedAvatar == avatar
-            val canAfford = progress.coins >= avatar.cost
+        items(LungiStyle.entries.size) { idx ->
+            val style = LungiStyle.entries[idx]
+            val unlocked = style in progress.unlockedLungis
+            val equipped = progress.selectedLungi == style
+            val canAfford = progress.coins >= style.cost
+
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                border = if (equipped) BorderStroke(2.dp, Color(style.lungiPrimaryHex)) else null,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(CircleShape).background(
+                                Brush.linearGradient(listOf(Color(style.lungiPrimaryHex), Color(style.gamchaHex)))
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) { Text(text = "🏃", fontSize = 22.sp) }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(text = tr(style.nameRes()), style = MaterialTheme.typography.titleMedium)
+                            if (!unlocked && !canAfford) {
+                                Text(text = tr(R.string.shop_need_coins), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = { onSelectLungi(style) },
+                        enabled = !equipped && (unlocked || canAfford),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = when {
+                                equipped -> BrandEmerald
+                                unlocked -> MaterialTheme.colorScheme.primary
+                                else -> Color(0xFFD97706)
+                            }
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = when {
+                                equipped -> tr(R.string.shop_equipped)
+                                unlocked -> tr(R.string.shop_equip)
+                                else -> tr(R.string.shop_unlock_fmt, style.cost)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Racing Rides Garage
+        item { Text(text = tr(R.string.shop_rides_header), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp)) }
+
+        items(FunnyRide.entries.size) { idx ->
+            val ride = FunnyRide.entries[idx]
+            val unlocked = ride in progress.unlockedRides
+            val equipped = progress.selectedRide == ride
+            val canAfford = progress.coins >= ride.cost
 
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -98,10 +160,10 @@ fun ShopScreen(
                         Box(
                             modifier = Modifier.size(46.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
-                        ) { Text(text = avatar.emoji, fontSize = 24.sp) }
+                        ) { Text(text = ride.emoji, fontSize = 25.sp) }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
-                            Text(text = tr(avatar.nameRes()), style = MaterialTheme.typography.titleMedium)
+                            Text(text = tr(ride.nameRes()), style = MaterialTheme.typography.titleMedium)
                             if (!unlocked && !canAfford) {
                                 Text(text = tr(R.string.shop_need_coins), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -109,7 +171,7 @@ fun ShopScreen(
                     }
 
                     Button(
-                        onClick = { onSelectAvatar(avatar) },
+                        onClick = { onSelectRide(ride) },
                         enabled = !equipped && (unlocked || canAfford),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = when {
@@ -124,7 +186,7 @@ fun ShopScreen(
                             text = when {
                                 equipped -> tr(R.string.shop_equipped)
                                 unlocked -> tr(R.string.shop_equip)
-                                else -> tr(R.string.shop_unlock_fmt, avatar.cost)
+                                else -> tr(R.string.shop_unlock_fmt, ride.cost)
                             }
                         )
                     }
@@ -132,6 +194,7 @@ fun ShopScreen(
             }
         }
 
+        // App Accent Themes
         item { Text(text = tr(R.string.shop_palettes_header), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp)) }
 
         items(AccentPalette.entries.size) { idx ->
@@ -152,7 +215,7 @@ fun ShopScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier.size(46.dp).clip(CircleShape).background(
+                            modifier = Modifier.size(44.dp).clip(CircleShape).background(
                                 Brush.linearGradient(listOf(Color(palette.primaryHex), Color(palette.secondaryHex)))
                             )
                         )

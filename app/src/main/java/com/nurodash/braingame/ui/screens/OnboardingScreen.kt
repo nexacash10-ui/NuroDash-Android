@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,11 +39,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nurodash.braingame.R
+import com.nurodash.braingame.domain.LungiStyle
+import com.nurodash.braingame.ui.components.drawLungiChachaCharacter
 import com.nurodash.braingame.ui.components.rememberPulseScale
 import com.nurodash.braingame.ui.tr
 
 private data class OnboardingPage(
     val emoji: String,
+    val showChacha: Boolean,
     val titleRes: Int,
     val bodyRes: Int,
     val gradStart: Color,
@@ -56,19 +60,17 @@ fun OnboardingScreen(
 ) {
     val pages = remember {
         listOf(
-            OnboardingPage("🦟", R.string.onboarding_title_1, R.string.onboarding_body_1, Color(0xFFEF4444), Color(0xFFF97316)),
-            OnboardingPage("🐼", R.string.onboarding_title_2, R.string.onboarding_body_2, Color(0xFF7C3AED), Color(0xFFEC4899)),
-            OnboardingPage("🛡️", R.string.onboarding_title_3, R.string.onboarding_body_3, Color(0xFF059669), Color(0xFF34D399))
+            OnboardingPage("🏃", true, R.string.onboarding_title_1, R.string.onboarding_body_1, Color(0xFF2563EB), Color(0xFF0EA5E9)),
+            OnboardingPage("🛺", false, R.string.onboarding_title_2, R.string.onboarding_body_2, Color(0xFFF97316), Color(0xFFEF4444)),
+            OnboardingPage("🛡️", false, R.string.onboarding_title_3, R.string.onboarding_body_3, Color(0xFF059669), Color(0xFF10B981))
         )
     }
     var pageIndex by remember { mutableIntStateOf(0) }
-    val pulse = rememberPulseScale(0.95f, 1.06f, 1000)
+    val pulse = rememberPulseScale(0.95f, 1.06f, 900)
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(22.dp),
+            modifier = Modifier.fillMaxSize().padding(22.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -81,13 +83,10 @@ fun OnboardingScreen(
                 transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.9f)) togetherWith fadeOut() },
                 label = "onboarding_slide"
             ) { page ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = 10.dp)
-                ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 10.dp)) {
                     Box(
                         modifier = Modifier
-                            .size(120.dp)
+                            .size(132.dp)
                             .graphicsLayer {
                                 scaleX = pulse
                                 scaleY = pulse
@@ -96,7 +95,22 @@ fun OnboardingScreen(
                             .background(Brush.linearGradient(listOf(page.gradStart, page.gradEnd))),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = page.emoji, fontSize = 56.sp)
+                        if (page.showChacha) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                drawLungiChachaCharacter(
+                                    centerX = size.width * 0.5f,
+                                    baseY = size.height * 0.68f,
+                                    scale = 2.0f,
+                                    runPhase = 0.25f,
+                                    jumpHeightPx = 0f,
+                                    style = LungiStyle.CLASSIC,
+                                    isTurbo = true,
+                                    isStumbled = false
+                                )
+                            }
+                        } else {
+                            Text(text = page.emoji, fontSize = 58.sp)
+                        }
                     }
                     Spacer(modifier = Modifier.height(26.dp))
                     Text(text = tr(page.titleRes), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)

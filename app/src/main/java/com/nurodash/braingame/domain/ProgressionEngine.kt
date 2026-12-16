@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit
 
 object ProgressionEngine {
 
-    const val STANDARD_DURATION_SECONDS = 60
+    const val MAX_LEVEL_NUMBER = 5
 
     fun comboMultiplier(streak: Int): Int = when {
         streak >= 9 -> 4
@@ -14,9 +14,18 @@ object ProgressionEngine {
         else -> 1
     }
 
-    fun calculatePoints(basePoints: Int, streakBeforeAnswer: Int): Int {
-        val multiplier = comboMultiplier(streakBeforeAnswer + 1)
-        return (basePoints.coerceAtLeast(10)) * multiplier
+    fun calculatePoints(basePoints: Int, streakBefore: Int): Int {
+        val multiplier = comboMultiplier(streakBefore + 1)
+        return basePoints.coerceAtLeast(10) * multiplier
+    }
+
+    fun calculateStarsForLevelClear(hitsTaken: Int, levelCleared: Boolean): Int {
+        if (!levelCleared) return 0
+        return when {
+            hitsTaken <= 0 -> 3
+            hitsTaken == 1 -> 2
+            else -> 1
+        }
     }
 
     fun calculateLevel(totalXp: Int): Int {
@@ -41,22 +50,19 @@ object ProgressionEngine {
         return remaining
     }
 
-    fun calculateXpReward(score: Int, correctCount: Int, isPractice: Boolean, isDaily: Boolean): Int {
-        if (correctCount <= 0 && score <= 0) return if (isPractice) 5 else 10
-        val base = (score / 16) + (correctCount * 3)
-        val raw = if (isPractice) (base / 2).coerceAtLeast(6) else base.coerceAtLeast(15)
-        return if (isDaily) (raw * 1.25).toInt() else raw
+    fun calculateXpReward(score: Int, levelCleared: Boolean, isDaily: Boolean): Int {
+        val base = (score / 14).coerceAtLeast(12) + if (levelCleared) 35 else 5
+        return if (isDaily) (base * 1.25).toInt() else base
     }
 
-    fun calculateCoinsReward(score: Int, isPractice: Boolean, isDaily: Boolean): Int {
-        if (isPractice) return (score / 90).coerceIn(3, 12)
-        val base = (score / 28).coerceAtLeast(12)
+    fun calculateCoinsReward(score: Int, starsEarned: Int, isDaily: Boolean): Int {
+        val base = (score / 25).coerceAtLeast(10) + (starsEarned * 12)
         return if (isDaily) base + 20 else base
     }
 
     fun dailySeedForDate(isoDate: String): Long {
         var hash = 1125899906842597L
-        for (ch in "NURODASH_COMEDY_$isoDate") {
+        for (ch in "NURODASH_LUNGI_$isoDate") {
             hash = 31L * hash + ch.code.toLong()
         }
         return hash
@@ -75,13 +81,23 @@ object ProgressionEngine {
         }
     }
 
-    fun unlockOrSelectAvatar(current: PlayerProgress, badge: AvatarBadge): PlayerProgress {
-        if (badge in current.unlockedAvatars) return current.copy(selectedAvatar = badge)
-        if (current.coins < badge.cost) return current
+    fun unlockOrSelectLungi(current: PlayerProgress, style: LungiStyle): PlayerProgress {
+        if (style in current.unlockedLungis) return current.copy(selectedLungi = style)
+        if (current.coins < style.cost) return current
         return current.copy(
-            coins = current.coins - badge.cost,
-            unlockedAvatars = current.unlockedAvatars + badge,
-            selectedAvatar = badge
+            coins = current.coins - style.cost,
+            unlockedLungis = current.unlockedLungis + style,
+            selectedLungi = style
+        )
+    }
+
+    fun unlockOrSelectRide(current: PlayerProgress, ride: FunnyRide): PlayerProgress {
+        if (ride in current.unlockedRides) return current.copy(selectedRide = ride)
+        if (current.coins < ride.cost) return current
+        return current.copy(
+            coins = current.coins - ride.cost,
+            unlockedRides = current.unlockedRides + ride,
+            selectedRide = ride
         )
     }
 
@@ -98,74 +114,80 @@ object ProgressionEngine {
     fun applySessionResult(
         current: PlayerProgress,
         mode: GameMode,
+        levelNumber: Int,
         isPractice: Boolean,
         isDaily: Boolean,
+        levelCleared: Boolean,
         todayIso: String,
         score: Int,
-        correctCount: Int,
-        wrongCount: Int,
+        distanceMeters: Int,
+        hitsTaken: Int,
         maxComboMultiplier: Int
     ): Pair<PlayerProgress, GameSessionSummary> {
-        val xpEarned = calculateXpReward(score, correctCount, isPractice, isDaily)
-        val coinsEarned = calculateCoinsReward(score, isPractice, isDaily)
+        val starsEarned = if (isPractice) 0 else calculateStarsForLevelClear(hitsTaken, levelCleared)
+        val xpEarned = calculateXpReward(score, levelCleared, isDaily)
+        val coinsEarned = calculateCoinsReward(score, starsEarned, isDaily)
+
         val oldLevel = current.level
         val newXp = current.xp + xpEarned
-        val newLevel = calculateLevel(newXp)
-        val leveledUp = newLevel > oldLevel
+        val leveledUp = calculateLevel(newXp) > oldLevel
 
         val previousBest = current.bestScores[mode] ?: 0
-        val isNewBest = !isPractice && score > 0 && score > previousBest
+        val isNewBest = score > 0 && score > previousBest
         val updatedBests = current.bestScores.toMutableMap()
         if (isNewBest) updatedBests[mode] = score
 
-        val updatedPlayedModes = current.playedModes.toMutableSet()
-        if (mode.isIndividualMode) updatedPlayedModes.add(mode)
+        val updatedLevelStars = current.levelStars.toMutableMap()
+        if (!isPractice && starsEarned > 0) {
+            val key = "${mode.id}_$levelNumber"
+            updatedLevelStars[key] = maxOf(updatedLevelStars[key] ?: 0, starsEarned)
+        }
 
-        val updatedDailyStreak = if (isDaily && !isPractice) {
+        val updatedPlayed = current.playedModes + mode
+        val updatedStreak = if (isDaily && (levelCleared || distanceMeters >= 150)) {
             nextDailyStreak(current.lastDailyDate, current.dailyStreak, todayIso)
         } else {
             current.dailyStreak
         }
-        val updatedLastDaily = if (isDaily && !isPractice) todayIso else current.lastDailyDate
-
+        val updatedLastDaily = if (isDaily && (levelCleared || distanceMeters >= 150)) todayIso else current.lastDailyDate
         val updatedTotalGames = current.totalGames + 1
-        val totalAttemptsThisGame = correctCount + wrongCount
-        val accuracyPercent = if (totalAttemptsThisGame <= 0) 0 else (correctCount * 100) / totalAttemptsThisGame
 
         val newlyUnlocked = mutableSetOf<AchievementId>()
-        fun unlock(id: AchievementId, condition: Boolean) {
-            if (condition && id !in current.unlockedAchievements) newlyUnlocked.add(id)
+        fun unlock(id: AchievementId, cond: Boolean) {
+            if (cond && id !in current.unlockedAchievements) newlyUnlocked.add(id)
         }
 
-        unlock(AchievementId.FIRST_SPRINT, !isPractice)
+        unlock(AchievementId.FIRST_SPRINT, levelCleared)
         unlock(AchievementId.FEVER_MAX, maxComboMultiplier >= 4)
-        unlock(AchievementId.HIGH_SCORER, !isPractice && score >= 1000)
-        unlock(AchievementId.SHARPSHOOTER, !isPractice && totalAttemptsThisGame >= 10 && accuracyPercent >= 90)
-        unlock(AchievementId.DAILY_HERO, isDaily && !isPractice)
-        unlock(AchievementId.EXPLORER, updatedPlayedModes.containsAll(GameMode.individualModes))
-        unlock(AchievementId.STREAK_3, updatedDailyStreak >= 3)
-        unlock(AchievementId.VETERAN, updatedTotalGames >= 20)
+        unlock(AchievementId.HIGH_SCORER, score >= 1000)
+        unlock(AchievementId.STAR_HUNTER, starsEarned == 3)
+        unlock(AchievementId.DAILY_HERO, isDaily && (levelCleared || distanceMeters >= 150))
+        unlock(AchievementId.EXPLORER, updatedPlayed.containsAll(GameMode.entries))
+        unlock(AchievementId.STREAK_3, updatedStreak >= 3)
+        unlock(AchievementId.VETERAN, updatedTotalGames >= 15)
 
         val updatedProgress = current.copy(
             xp = newXp,
             coins = current.coins + coinsEarned,
             totalGames = updatedTotalGames,
-            totalCorrect = current.totalCorrect + correctCount,
-            totalAttempts = current.totalAttempts + totalAttemptsThisGame,
-            dailyStreak = updatedDailyStreak,
+            dailyStreak = updatedStreak,
             lastDailyDate = updatedLastDaily,
             bestScores = updatedBests,
-            playedModes = updatedPlayedModes,
+            playedModes = updatedPlayed,
+            levelStars = updatedLevelStars,
             unlockedAchievements = current.unlockedAchievements + newlyUnlocked
         )
 
         val summary = GameSessionSummary(
             mode = mode,
+            levelNumber = levelNumber,
             isPractice = isPractice,
             isDaily = isDaily,
+            levelCleared = levelCleared,
+            starsEarned = starsEarned,
             score = score,
-            correctCount = correctCount,
-            wrongCount = wrongCount,
+            distanceMeters = distanceMeters,
+            hitsTaken = hitsTaken,
             maxComboMultiplier = maxComboMultiplier,
             xpEarned = xpEarned,
             coinsEarned = coinsEarned,

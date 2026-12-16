@@ -2,7 +2,7 @@ package com.nurodash.braingame.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
@@ -39,11 +39,11 @@ private object Routes {
     const val STATS = "stats"
     const val SHOP = "shop"
     const val SETTINGS = "settings"
-    const val INTRO = "intro/{modeId}"
+    const val LEVELS = "levels/{modeId}"
     const val PLAY = "play"
     const val RESULTS = "results"
 
-    fun intro(mode: GameMode) = "intro/${mode.id}"
+    fun levels(mode: GameMode) = "levels/${mode.id}"
 }
 
 @Composable
@@ -101,7 +101,7 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                                             launchSingleTop = true
                                         }
                                     },
-                                    icon = { Icon(Icons.Rounded.CardGiftcard, contentDescription = null) },
+                                    icon = { Icon(Icons.Rounded.Checkroom, contentDescription = null) },
                                     label = { Text(tr(R.string.nav_shop)) }
                                 )
                                 NavigationBarItem(
@@ -128,9 +128,12 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                             HomeScreen(
                                 progress = progress,
                                 todayIso = viewModel.todayIso(),
-                                onSelectMode = { mode -> navController.navigate(Routes.intro(mode)) },
+                                onSelectMode = { mode -> navController.navigate(Routes.levels(mode)) },
                                 onStartDaily = {
-                                    viewModel.startSession(GameMode.MIX_RELAY, isPractice = false, isDaily = true)
+                                    // Alternate Daily Challenge deterministically between Lungi Run & Crazy Race
+                                    val daySeed = viewModel.todayIso().hashCode()
+                                    val dailyMode = if (daySeed % 2 == 0) GameMode.LUNGI_RUN else GameMode.CRAZY_RACE
+                                    viewModel.startLevel(mode = dailyMode, levelNumber = 2, isPractice = false, isDaily = true)
                                     navController.navigate(Routes.PLAY)
                                 }
                             )
@@ -141,7 +144,8 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                         composable(Routes.SHOP) {
                             ShopScreen(
                                 progress = progress,
-                                onSelectAvatar = viewModel::unlockOrSelectAvatar,
+                                onSelectLungi = viewModel::unlockOrSelectLungi,
+                                onSelectRide = viewModel::unlockOrSelectRide,
                                 onSelectPalette = viewModel::unlockOrSelectPalette
                             )
                         }
@@ -158,17 +162,17 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                         }
 
                         composable(
-                            route = Routes.INTRO,
+                            route = Routes.LEVELS,
                             arguments = listOf(navArgument("modeId") { type = NavType.StringType })
                         ) { entry ->
-                            val modeId = entry.arguments?.getString("modeId") ?: GameMode.MIX_RELAY.id
+                            val modeId = entry.arguments?.getString("modeId") ?: GameMode.LUNGI_RUN.id
                             val mode = GameMode.fromId(modeId)
                             ModeIntroScreen(
                                 mode = mode,
-                                bestScore = progress.bestScores[mode] ?: 0,
+                                progress = progress,
                                 onBack = { navController.popBackStack() },
-                                onStart = { isPractice ->
-                                    viewModel.startSession(mode = mode, isPractice = isPractice, isDaily = false)
+                                onStartLevel = { levelNum, isPractice ->
+                                    viewModel.startLevel(mode = mode, levelNumber = levelNum, isPractice = isPractice, isDaily = false)
                                     navController.navigate(Routes.PLAY) {
                                         popUpTo(Routes.HOME) { inclusive = false }
                                     }
@@ -179,17 +183,23 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                         composable(Routes.PLAY) {
                             GameplayScreen(
                                 state = gameState,
+                                selectedLungi = progress.selectedLungi,
+                                selectedRide = progress.selectedRide,
                                 hapticsEnabled = progress.hapticsEnabled,
-                                onTapMosquito = viewModel::onTapMosquitoCell,
-                                onTapPandaMeal = viewModel::onTapPandaMeal,
-                                onTapChicken = viewModel::onTapChickenCell,
-                                onPressComedyButton = viewModel::onPressComedyButton,
-                                onTapSpotter = viewModel::onTapSpotterCell,
-                                onTapMath = viewModel::onTapMathAnswer,
+                                onSteerLane = viewModel::steerToLane,
+                                onSteerLeft = viewModel::steerLeft,
+                                onSteerRight = viewModel::steerRight,
+                                onJump = viewModel::triggerJump,
+                                onHorn = viewModel::triggerHorn,
                                 onPause = viewModel::pauseGame,
                                 onResume = viewModel::resumeGame,
                                 onRestart = {
-                                    viewModel.startSession(gameState.rootMode, gameState.isPractice, gameState.isDaily)
+                                    viewModel.startLevel(
+                                        mode = gameState.mode,
+                                        levelNumber = gameState.levelSpec.levelNumber,
+                                        isPractice = gameState.isPractice,
+                                        isDaily = gameState.isDaily
+                                    )
                                 },
                                 onFinishPractice = viewModel::finishPracticeNow,
                                 onQuitHome = {
@@ -209,8 +219,19 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                             if (summary != null) {
                                 ResultsScreen(
                                     summary = summary,
+                                    onNextLevel = { nextLvl ->
+                                        viewModel.startLevel(mode = summary.mode, levelNumber = nextLvl, isPractice = false, isDaily = false)
+                                        navController.navigate(Routes.PLAY) {
+                                            popUpTo(Routes.HOME) { inclusive = false }
+                                        }
+                                    },
                                     onPlayAgain = {
-                                        viewModel.startSession(summary.mode, summary.isPractice, summary.isDaily)
+                                        viewModel.startLevel(
+                                            mode = summary.mode,
+                                            levelNumber = summary.levelNumber,
+                                            isPractice = summary.isPractice,
+                                            isDaily = summary.isDaily
+                                        )
                                         navController.navigate(Routes.PLAY) {
                                             popUpTo(Routes.HOME) { inclusive = false }
                                         }
@@ -221,9 +242,9 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                                 HomeScreen(
                                     progress = progress,
                                     todayIso = viewModel.todayIso(),
-                                    onSelectMode = { mode -> navController.navigate(Routes.intro(mode)) },
+                                    onSelectMode = { mode -> navController.navigate(Routes.levels(mode)) },
                                     onStartDaily = {
-                                        viewModel.startSession(GameMode.MIX_RELAY, isPractice = false, isDaily = true)
+                                        viewModel.startLevel(GameMode.LUNGI_RUN, levelNumber = 2, isPractice = false, isDaily = true)
                                         navController.navigate(Routes.PLAY)
                                     }
                                 )

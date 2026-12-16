@@ -12,15 +12,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -45,8 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nurodash.braingame.R
 import com.nurodash.braingame.domain.GameSessionSummary
+import com.nurodash.braingame.domain.ProgressionEngine
 import com.nurodash.braingame.ui.components.ConfettiBurstOverlay
 import com.nurodash.braingame.ui.funnyRankResForScore
+import com.nurodash.braingame.ui.levelNameRes
 import com.nurodash.braingame.ui.theme.BrandEmerald
 import com.nurodash.braingame.ui.theme.BrandGold
 import com.nurodash.braingame.ui.theme.BrandViolet
@@ -56,18 +62,20 @@ import com.nurodash.braingame.ui.tr
 @Composable
 fun ResultsScreen(
     summary: GameSessionSummary,
+    onNextLevel: (Int) -> Unit,
     onPlayAgain: () -> Unit,
     onGoHome: () -> Unit
 ) {
     val context = LocalContext.current
     val modeName = tr(summary.mode.titleRes())
-    val shareBody = tr(R.string.share_text_fmt, modeName, summary.score, summary.accuracyPercent, summary.maxComboMultiplier)
+    val shareBody = tr(R.string.share_text_fmt, modeName, summary.score, summary.distanceMeters, summary.maxComboMultiplier)
     val shareTitle = tr(R.string.share_chooser_title)
     val funnyRankTitle = tr(funnyRankResForScore(summary.score))
+    val hasNextLevel = !summary.isPractice && summary.levelCleared && summary.levelNumber < ProgressionEngine.MAX_LEVEL_NUMBER
 
     var targetScore by remember { mutableIntStateOf(0) }
     LaunchedEffect(summary.score) { targetScore = summary.score }
-    val displayScore by animateIntAsState(targetValue = targetScore, animationSpec = tween(850), label = "result_score")
+    val displayScore by animateIntAsState(targetValue = targetScore, animationSpec = tween(800), label = "result_score")
 
     Scaffold { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -77,22 +85,40 @@ fun ResultsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(13.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(text = if (summary.isNewPersonalBest || summary.leveledUp) "🏆" else "😂", fontSize = 48.sp)
+                Text(text = if (summary.levelCleared) "🏆" else "😂", fontSize = 48.sp)
                 Text(
-                    text = if (summary.isPractice) tr(R.string.results_practice_title) else tr(R.string.results_title),
+                    text = when {
+                        summary.isPractice -> tr(R.string.results_practice_title)
+                        summary.levelCleared -> tr(R.string.results_level_clear)
+                        else -> tr(R.string.results_caught_title)
+                    },
                     style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center
                 )
-                // Hilarious Score Rank Badge!
+
+                // Earned 1–3 Level Stars Row!
+                if (!summary.isPractice) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (s in 1..3) {
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = if (s <= summary.starsEarned) BrandGold else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                    }
+                }
+
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(999.dp)) {
                     Text(
                         text = funnyRankTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
 
@@ -103,7 +129,7 @@ fun ResultsScreen(
                                 text = "⭐ ${tr(R.string.results_new_best)}",
                                 color = Color(0xFF0F172A),
                                 style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -113,7 +139,7 @@ fun ResultsScreen(
                                 text = "⬆️ ${tr(R.string.results_level_up)}",
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -126,19 +152,22 @@ fun ResultsScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = "${summary.mode.emoji} $modeName", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = "Lv.${summary.levelNumber} • ${tr(levelNameRes(summary.mode, summary.levelNumber))}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = displayScore.toString(), fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(text = displayScore.toString(), fontSize = 50.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.height(12.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            StatColumn(tr(R.string.results_correct), summary.correctCount.toString())
-                            StatColumn(tr(R.string.results_accuracy), "${summary.accuracyPercent}%")
+                            StatColumn(tr(R.string.results_distance), "${summary.distanceMeters}m")
                             StatColumn(tr(R.string.results_best_combo), "x${summary.maxComboMultiplier}")
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
                                 Text(
@@ -160,9 +189,22 @@ fun ResultsScreen(
                     }
                 }
 
+                if (hasNextLevel) {
+                    Button(
+                        onClick = { onNextLevel(summary.levelNumber + 1) },
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandEmerald),
+                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(tr(R.string.results_next_level), style = MaterialTheme.typography.titleMedium)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                    }
+                }
+
                 Button(
                     onClick = onPlayAgain,
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null)
@@ -179,7 +221,7 @@ fun ResultsScreen(
                             }
                             context.startActivity(Intent.createChooser(sendIntent, shareTitle))
                         },
-                        modifier = Modifier.weight(1f).height(50.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null)
@@ -189,7 +231,7 @@ fun ResultsScreen(
 
                     OutlinedButton(
                         onClick = onGoHome,
-                        modifier = Modifier.weight(1f).height(50.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Rounded.Home, contentDescription = null)
@@ -199,7 +241,7 @@ fun ResultsScreen(
                 }
             }
 
-            if (summary.score > 0) {
+            if (summary.levelCleared || summary.score >= 300) {
                 ConfettiBurstOverlay(modifier = Modifier.fillMaxSize())
             }
         }

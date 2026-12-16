@@ -2,222 +2,122 @@ package com.nurodash.braingame.domain
 
 import kotlin.random.Random
 
-// 1. MOSQUITO SLAP! (3x3 Grid: 1 Mosquito + 1-2 Sleeping Pet Decoys)
-enum class SlapCellType { EMPTY, MOSQUITO, PET }
-
-data class MosquitoBoard(
-    val id: Int,
-    val cells: List<SlapCellType>,
-    val cellEmojis: List<String>,
-    val mosquitoIndex: Int
-)
-
-object MosquitoSlapEngine {
-    private val cutePets = listOf("🐱", "🐶", "🐰", "🐹")
-
-    fun generate(difficultyLevel: Int, boardId: Int = 0, random: Random = Random.Default): MosquitoBoard {
-        val types = MutableList(9) { SlapCellType.EMPTY }
-        val emojis = MutableList(9) { "" }
-        val positions = (0 until 9).shuffled(random)
-
-        val mosquitoIdx = positions[0]
-        types[mosquitoIdx] = SlapCellType.MOSQUITO
-        emojis[mosquitoIdx] = "🦟"
-
-        val petCount = if (difficultyLevel >= 3) 2 else 1
-        for (i in 1..petCount) {
-            val idx = positions[i]
-            types[idx] = SlapCellType.PET
-            emojis[idx] = cutePets[random.nextInt(cutePets.size)]
-        }
-
-        return MosquitoBoard(
-            id = boardId,
-            cells = types,
-            cellEmojis = emojis,
-            mosquitoIndex = mosquitoIdx
-        )
-    }
-
-    fun autoMoveDelayMs(difficultyLevel: Int): Long = (1950L - difficultyLevel * 120L).coerceAtLeast(1300L)
-}
-
-// 2. FEED THE PANDA! (1 Yummy Food vs 3 Silly Inedible Objects)
-data class PandaMealOption(
+enum class TrackItemType(
     val emoji: String,
-    val isYummyFood: Boolean
-)
-
-data class FeedPandaPuzzle(
-    val id: Int,
-    val options: List<PandaMealOption>,
-    val foodIndex: Int
-)
-
-object FeedPandaEngine {
-    private val yummyFoods = listOf("🍕", "🍔", "🍩", "🍉", "🍰", "🍜", "🍟", "🍓", "🌮", "🍪", "🥭", "🍦")
-    private val sillyObjects = listOf("👟", "🧦", "🌵", "🧻", "🧱", "🔧", "🪨", "🦴", "🧯", "🧲", "🪣", "🥾")
-
-    fun generate(puzzleId: Int = 0, random: Random = Random.Default): FeedPandaPuzzle {
-        val food = yummyFoods[random.nextInt(yummyFoods.size)]
-        val badOnes = sillyObjects.shuffled(random).take(3)
-        val list = (listOf(PandaMealOption(food, true)) + badOnes.map { PandaMealOption(it, false) })
-            .shuffled(random)
-        val foodIdx = list.indexOfFirst { it.isYummyFood }
-        return FeedPandaPuzzle(id = puzzleId, options = list, foodIndex = foodIdx)
-    }
+    val isHazard: Boolean,
+    val canJumpOver: Boolean,
+    val scaredByHorn: Boolean
+) {
+    // Hazards
+    BANANA("🍌", isHazard = true, canJumpOver = true, scaredByHorn = false),
+    BARRIER("🚧", isHazard = true, canJumpOver = true, scaredByHorn = false),
+    PUDDLE("💧", isHazard = true, canJumpOver = true, scaredByHorn = false),
+    COW("🐄", isHazard = true, canJumpOver = false, scaredByHorn = true),
+    // Collectibles
+    SWEET("🍡", isHazard = false, canJumpOver = false, scaredByHorn = false),
+    COIN("🪙", isHazard = false, canJumpOver = false, scaredByHorn = false),
+    CHILI("🌶️", isHazard = false, canJumpOver = false, scaredByHorn = false)
 }
 
-// 3. CATCH THE CHICKEN! (3x3 Grid: 1 Runaway Chicken + 1-2 Prickly Cacti)
-enum class ChickenCellType { EMPTY, CHICKEN, CACTUS }
-
-data class ChickenBoard(
+data class TrackEntity(
     val id: Int,
-    val cells: List<ChickenCellType>,
-    val chickenIndex: Int
+    val lane: Int,          // 0, 1, or 2
+    val progressY: Float,   // 0f (top) -> 1f (bottom)
+    val type: TrackItemType,
+    val resolved: Boolean = false,
+    val scaredOffsetX: Float = 0f // Used when Honking scares sleepy cows off the road!
 )
 
-object CatchChickenEngine {
-    fun generate(difficultyLevel: Int, boardId: Int = 0, previousIndex: Int = -1, random: Random = Random.Default): ChickenBoard {
-        val types = MutableList(9) { ChickenCellType.EMPTY }
-        val candidates = (0 until 9).filter { it != previousIndex }.shuffled(random)
-        val chickenIdx = candidates.first()
-        types[chickenIdx] = ChickenCellType.CHICKEN
-
-        val cactusCount = if (difficultyLevel >= 2) 2 else 1
-        val remaining = (0 until 9).filter { it != chickenIdx }.shuffled(random).take(cactusCount)
-        for (cIdx in remaining) {
-            types[cIdx] = ChickenCellType.CACTUS
-        }
-
-        return ChickenBoard(id = boardId, cells = types, chickenIndex = chickenIdx)
-    }
-
-    fun hopDelayMs(difficultyLevel: Int): Long = (1700L - difficultyLevel * 110L).coerceAtLeast(1150L)
-}
-
-// 4. DON'T PRESS IT! (Giant Hilarious Comedy Button Challenge)
-data class DontPressRound(
-    val id: Int,
-    val shouldPress: Boolean,
-    val durationMs: Long
-)
-
-object DontPressEngine {
-    fun generate(difficultyLevel: Int, roundId: Int = 0, random: Random = Random.Default): DontPressRound {
-        val shouldPress = random.nextFloat() < 0.55f
-        val duration = if (shouldPress) {
-            (2150L - difficultyLevel * 90L).coerceAtLeast(1650L)
-        } else {
-            (1550L - difficultyLevel * 50L).coerceAtLeast(1250L)
-        }
-        return DontPressRound(id = roundId, shouldPress = shouldPress, durationMs = duration)
-    }
-}
-
-// 5. SILLY SPOTTER (3x3 Hilarious Emoji Odd-One-Out — Guaranteed Exactly 1 Unique Emoji)
-data class SillySpotterPuzzle(
-    val id: Int,
-    val gridSize: Int,
-    val items: List<String>,
-    val oddIndex: Int
-)
-
-object SillySpotterEngine {
-    private val comedyPairs = listOf(
-        "🤡" to "🧻",
-        "👻" to "🕶️",
-        "🐸" to "👑",
-        "🐒" to "🍌",
-        "🦖" to "🐣",
-        "👽" to "🍕",
-        "🤖" to "🦆",
-        "😎" to "🤓",
-        "🐧" to "🔥",
-        "🐮" to "🦄",
-        "😴" to "🥳",
-        "🎃" to "🍉",
-        "🐙" to "🍩",
-        "🐔" to "🥚"
+object LevelCatalog {
+    val runLevels: List<GameLevelSpec> = listOf(
+        GameLevelSpec(GameMode.LUNGI_RUN, 1, 220, 0.021f, 0xFF334155, 0xFF16A34A, 0xFFE2E8F0),
+        GameLevelSpec(GameMode.LUNGI_RUN, 2, 320, 0.024f, 0xFF3B2F4A, 0xFFEA580C, 0xFFFDE047),
+        GameLevelSpec(GameMode.LUNGI_RUN, 3, 420, 0.026f, 0xFF292524, 0xFF65A30D, 0xFFA8A29E, isRailTheme = true),
+        GameLevelSpec(GameMode.LUNGI_RUN, 4, 520, 0.028f, 0xFF1E293B, 0xFF0F766E, 0xFF38BDF8, isRainTheme = true),
+        GameLevelSpec(GameMode.LUNGI_RUN, 5, 650, 0.031f, 0xFF1E1B4B, 0xFF9333EA, 0xFFFACC15, isRailTheme = true)
     )
 
-    fun generate(puzzleId: Int = 0, random: Random = Random.Default): SillySpotterPuzzle {
-        val pair = comedyPairs[random.nextInt(comedyPairs.size)]
-        val swap = random.nextBoolean()
-        val common = if (swap) pair.first else pair.second
-        val odd = if (swap) pair.second else pair.first
-        val oddIndex = random.nextInt(9)
-        val items = List(9) { idx -> if (idx == oddIndex) odd else common }
-        return SillySpotterPuzzle(id = puzzleId, gridSize = 3, items = items, oddIndex = oddIndex)
-    }
-}
-
-// 6. SILLY EASY MATH (Ridiculously Easy Sums for Laughs!)
-data class SillyMathPuzzle(
-    val id: Int,
-    val expression: String,
-    val correctAnswer: Int,
-    val options: List<Int>
-)
-
-object SillyMathEngine {
-    fun generate(difficultyLevel: Int, puzzleId: Int = 0, random: Random = Random.Default): SillyMathPuzzle {
-        val tier = difficultyLevel.coerceIn(1, 5)
-        val isSub = tier >= 2 && random.nextBoolean()
-        val expression: String
-        val answer: Int
-
-        if (!isSub) {
-            val maxV = 6 + tier * 2
-            val a = random.nextInt(1, maxV)
-            val b = random.nextInt(1, maxV)
-            expression = "$a + $b = ?"
-            answer = a + b
-        } else {
-            val a = random.nextInt(5, 10 + tier * 2)
-            val b = random.nextInt(1, minOf(a, 8))
-            expression = "$a − $b = ?"
-            answer = a - b
-        }
-
-        val options = linkedSetOf(answer)
-        val deltas = listOf(-2, -1, 1, 2, 3, -3, 4, 5).shuffled(random)
-        for (d in deltas) {
-            if (options.size >= 4) break
-            val c = answer + d
-            if (c >= 0 && c != answer) options.add(c)
-        }
-        var extra = 1
-        while (options.size < 4) {
-            options.add(answer + extra)
-            extra++
-        }
-
-        return SillyMathPuzzle(
-            id = puzzleId,
-            expression = expression,
-            correctAnswer = answer,
-            options = options.toList().shuffled(random)
-        )
-    }
-}
-
-// 7. COMEDY MIX RELAY COORDINATOR
-object MixRelayCoordinator {
-    val relayRotation: List<GameMode> = listOf(
-        GameMode.MOSQUITO_SLAP,
-        GameMode.FEED_PANDA,
-        GameMode.CATCH_CHICKEN,
-        GameMode.DONT_PRESS,
-        GameMode.SILLY_SPOTTER,
-        GameMode.SILLY_MATH
+    val raceLevels: List<GameLevelSpec> = listOf(
+        GameLevelSpec(GameMode.CRAZY_RACE, 1, 260, 0.022f, 0xFF3F3F46, 0xFF16A34A, 0xFFF8FAFC),
+        GameLevelSpec(GameMode.CRAZY_RACE, 2, 360, 0.025f, 0xFF1E293B, 0xFFD97706, 0xFFFACC15),
+        GameLevelSpec(GameMode.CRAZY_RACE, 3, 460, 0.027f, 0xFF27272A, 0xFF15803D, 0xFF4ADE80),
+        GameLevelSpec(GameMode.CRAZY_RACE, 4, 560, 0.030f, 0xFF0F172A, 0xFF7C3AED, 0xFF38BDF8, isRainTheme = true),
+        GameLevelSpec(GameMode.CRAZY_RACE, 5, 700, 0.033f, 0xFF1E1B4B, 0xFFEC4899, 0xFFFACC15)
     )
 
-    const val ANSWERS_PER_SEGMENT = 3
+    fun levelsFor(mode: GameMode): List<GameLevelSpec> = when (mode) {
+        GameMode.LUNGI_RUN -> runLevels
+        GameMode.CRAZY_RACE -> raceLevels
+    }
 
-    fun activeSubModeForCorrectCount(correctCount: Int, seedOffset: Int = 0): GameMode {
-        val segment = (correctCount.coerceAtLeast(0)) / ANSWERS_PER_SEGMENT
-        val index = (segment + seedOffset.coerceAtLeast(0)) % relayRotation.size
-        return relayRotation[index]
+    fun getLevel(mode: GameMode, levelNumber: Int): GameLevelSpec {
+        val list = levelsFor(mode)
+        return list.firstOrNull { it.levelNumber == levelNumber } ?: list.first()
+    }
+}
+
+object TrackWaveEngine {
+    const val LANE_COUNT = 3
+    const val PLAYER_HIT_MIN_Y = 0.72f
+    const val PLAYER_HIT_MAX_Y = 0.85f
+
+    /**
+     * Spawns a fair wave across 3 lanes.
+     * Mathematically guaranteed NEVER to block all 3 lanes with hazards!
+     */
+    fun spawnWave(
+        mode: GameMode,
+        waveIndex: Int,
+        nextIdStart: Int,
+        levelNumber: Int,
+        random: Random = Random.Default
+    ): List<TrackEntity> {
+        val lanes = listOf(0, 1, 2).shuffled(random)
+        val hazardCount = if (levelNumber >= 3 && random.nextFloat() < 0.45f) 2 else 1
+
+        val hazardPool = if (mode == GameMode.LUNGI_RUN) {
+            listOf(TrackItemType.BANANA, TrackItemType.BARRIER, TrackItemType.PUDDLE, TrackItemType.COW)
+        } else {
+            listOf(TrackItemType.COW, TrackItemType.BANANA, TrackItemType.BARRIER)
+        }
+
+        val entities = mutableListOf<TrackEntity>()
+        var nextId = nextIdStart
+
+        for (i in 0 until hazardCount) {
+            val hazardType = hazardPool[random.nextInt(hazardPool.size)]
+            entities.add(
+                TrackEntity(
+                    id = nextId++,
+                    lane = lanes[i],
+                    progressY = -0.05f,
+                    type = hazardType
+                )
+            )
+        }
+
+        // Open safe lane gets delicious Rosogolla / Gold Coin / Spicy Chili!
+        val safeLane = lanes[hazardCount]
+        if (random.nextFloat() < 0.78f) {
+            val bonus = when {
+                waveIndex % 4 == 0 -> TrackItemType.CHILI
+                mode == GameMode.LUNGI_RUN && random.nextFloat() < 0.55f -> TrackItemType.SWEET
+                else -> TrackItemType.COIN
+            }
+            entities.add(
+                TrackEntity(
+                    id = nextId,
+                    lane = safeLane,
+                    progressY = -0.05f,
+                    type = bonus
+                )
+            )
+        }
+
+        return entities
+    }
+
+    fun stepSpeed(baseSpeed: Float, turboActive: Boolean): Float {
+        return if (turboActive) baseSpeed * 1.48f else baseSpeed
     }
 }

@@ -2,8 +2,9 @@ package com.nurodash.braingame
 
 import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AchievementId
-import com.nurodash.braingame.domain.AvatarBadge
+import com.nurodash.braingame.domain.FunnyRide
 import com.nurodash.braingame.domain.GameMode
+import com.nurodash.braingame.domain.LungiStyle
 import com.nurodash.braingame.domain.PlayerProgress
 import com.nurodash.braingame.domain.ProgressionEngine
 import org.junit.Assert.assertEquals
@@ -15,70 +16,64 @@ import org.junit.Test
 class ProgressionEngineTest {
 
     @Test
-    fun comboMultiplier_scalesUpTo4x() {
-        assertEquals(1, ProgressionEngine.comboMultiplier(0))
-        assertEquals(2, ProgressionEngine.comboMultiplier(3))
-        assertEquals(3, ProgressionEngine.comboMultiplier(6))
-        assertEquals(4, ProgressionEngine.comboMultiplier(9))
+    fun starCalculation_rewardsFlawlessRunsWithThreeStars() {
+        assertEquals(3, ProgressionEngine.calculateStarsForLevelClear(hitsTaken = 0, levelCleared = true))
+        assertEquals(2, ProgressionEngine.calculateStarsForLevelClear(hitsTaken = 1, levelCleared = true))
+        assertEquals(1, ProgressionEngine.calculateStarsForLevelClear(hitsTaken = 2, levelCleared = true))
+        assertEquals(0, ProgressionEngine.calculateStarsForLevelClear(hitsTaken = 0, levelCleared = false))
     }
 
     @Test
     fun dailySeed_isDeterministicForSameDate() {
-        val s1 = ProgressionEngine.dailySeedForDate("2026-12-15")
-        val s2 = ProgressionEngine.dailySeedForDate("2026-12-15")
-        val s3 = ProgressionEngine.dailySeedForDate("2026-12-16")
-        assertEquals(s1, s2)
-        assertNotEquals(s1, s3)
+        assertEquals(
+            ProgressionEngine.dailySeedForDate("2026-12-16"),
+            ProgressionEngine.dailySeedForDate("2026-12-16")
+        )
+        assertNotEquals(
+            ProgressionEngine.dailySeedForDate("2026-12-16"),
+            ProgressionEngine.dailySeedForDate("2026-12-17")
+        )
     }
 
     @Test
-    fun cosmeticShop_unlocksAndEquipsFunnyAvatars() {
-        val broke = PlayerProgress(coins = 20)
-        val unchanged = ProgressionEngine.unlockOrSelectAvatar(broke, AvatarBadge.PANDA)
-        assertEquals(AvatarBadge.GOOFY, unchanged.selectedAvatar)
+    fun wardrobeAndGarage_unlocksSafelyWithFreeCoins() {
+        val start = PlayerProgress(coins = 200)
+        val afterLungi = ProgressionEngine.unlockOrSelectLungi(start, LungiStyle.ROYAL)
+        assertEquals(LungiStyle.ROYAL, afterLungi.selectedLungi)
+        assertEquals(150, afterLungi.coins)
 
-        val rich = PlayerProgress(coins = 100)
-        val bought = ProgressionEngine.unlockOrSelectAvatar(rich, AvatarBadge.PANDA)
-        assertEquals(AvatarBadge.PANDA, bought.selectedAvatar)
-        assertEquals(60, bought.coins)
+        val afterRide = ProgressionEngine.unlockOrSelectRide(afterLungi, FunnyRide.TORTOISE)
+        assertEquals(FunnyRide.TORTOISE, afterRide.selectedRide)
+        assertEquals(110, afterRide.coins)
 
-        val paletteBought = ProgressionEngine.unlockOrSelectPalette(bought, AccentPalette.EMERALD)
-        assertEquals(AccentPalette.EMERALD, paletteBought.selectedPalette)
-        assertEquals(10, paletteBought.coins)
+        val afterPalette = ProgressionEngine.unlockOrSelectPalette(afterRide, AccentPalette.EMERALD)
+        assertEquals(AccentPalette.EMERALD, afterPalette.selectedPalette)
+        assertEquals(60, afterPalette.coins)
     }
 
     @Test
-    fun applySessionResult_updatesBestScoresAndAchievements() {
+    fun levelClear_unlocksNextLevelAndGrantsThreeStars() {
         val initial = PlayerProgress()
+        assertTrue(initial.isLevelUnlocked(GameMode.LUNGI_RUN, 1))
+        assertFalse(initial.isLevelUnlocked(GameMode.LUNGI_RUN, 2))
+
         val (updated, summary) = ProgressionEngine.applySessionResult(
             current = initial,
-            mode = GameMode.MOSQUITO_SLAP,
+            mode = GameMode.LUNGI_RUN,
+            levelNumber = 1,
             isPractice = false,
             isDaily = true,
-            todayIso = "2026-12-15",
-            score = 1200,
-            correctCount = 15,
-            wrongCount = 1,
+            levelCleared = true,
+            todayIso = "2026-12-16",
+            score = 1150,
+            distanceMeters = 220,
+            hitsTaken = 0,
             maxComboMultiplier = 4
         )
-        assertTrue(summary.isNewPersonalBest)
-        assertEquals(1200, updated.bestScores[GameMode.MOSQUITO_SLAP])
+        assertEquals(3, summary.starsEarned)
+        assertTrue(updated.isLevelUnlocked(GameMode.LUNGI_RUN, 2))
         assertTrue(AchievementId.FIRST_SPRINT in updated.unlockedAchievements)
+        assertTrue(AchievementId.STAR_HUNTER in updated.unlockedAchievements)
         assertTrue(AchievementId.HIGH_SCORER in updated.unlockedAchievements)
-        assertTrue(AchievementId.DAILY_HERO in updated.unlockedAchievements)
-
-        val (afterPractice, practiceSummary) = ProgressionEngine.applySessionResult(
-            current = updated,
-            mode = GameMode.MOSQUITO_SLAP,
-            isPractice = true,
-            isDaily = false,
-            todayIso = "2026-12-15",
-            score = 9999,
-            correctCount = 30,
-            wrongCount = 0,
-            maxComboMultiplier = 4
-        )
-        assertFalse(practiceSummary.isNewPersonalBest)
-        assertEquals(1200, afterPractice.bestScores[GameMode.MOSQUITO_SLAP])
     }
 }

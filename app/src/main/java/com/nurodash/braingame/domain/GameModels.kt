@@ -2,22 +2,15 @@ package com.nurodash.braingame.domain
 
 enum class GameMode(
     val id: String,
-    val isIndividualMode: Boolean,
     val accentHex: Long,
     val secondaryHex: Long,
     val emoji: String
 ) {
-    MIX_RELAY("mix_relay", false, 0xFF2563EB, 0xFF7C3AED, "🤪"),
-    MOSQUITO_SLAP("mosquito_slap", true, 0xFFEF4444, 0xFFF97316, "🦟"),
-    FEED_PANDA("feed_panda", true, 0xFF10B981, 0xFF059669, "🐼"),
-    CATCH_CHICKEN("catch_chicken", true, 0xFFF59E0B, 0xFFEA580C, "🐔"),
-    DONT_PRESS("dont_press", true, 0xFFEC4899, 0xFFDB2777, "🚨"),
-    SILLY_SPOTTER("silly_spotter", true, 0xFF8B5CF6, 0xFF6366F1, "🤡"),
-    SILLY_MATH("silly_math", true, 0xFF0EA5E9, 0xFF2563EB, "🧠");
+    LUNGI_RUN("lungi_run", 0xFF2563EB, 0xFF0EA5E9, "🏃"),
+    CRAZY_RACE("crazy_race", 0xFFF97316, 0xFFEF4444, "🛺");
 
     companion object {
-        val individualModes: List<GameMode> = entries.filter { it.isIndividualMode }
-        fun fromId(id: String): GameMode = entries.firstOrNull { it.id == id } ?: MIX_RELAY
+        fun fromId(id: String): GameMode = entries.firstOrNull { it.id == id } ?: LUNGI_RUN
     }
 }
 
@@ -40,15 +33,32 @@ enum class AppLanguage(val code: String) {
     }
 }
 
-enum class AvatarBadge(val id: String, val emoji: String, val cost: Int) {
-    GOOFY("goofy", "😜", 0),
-    PANDA("panda", "🐼", 40),
-    CHICKEN("chicken", "🐔", 80),
-    MOSQUITO("mosquito", "🦟", 120),
-    CROWN("crown", "👑", 200);
+enum class LungiStyle(
+    val id: String,
+    val cost: Int,
+    val lungiPrimaryHex: Long,
+    val lungiStripeHex: Long,
+    val gamchaHex: Long
+) {
+    CLASSIC("classic", 0, 0xFF1D4ED8, 0xFF93C5FD, 0xFFEF4444),
+    ROYAL("royal", 50, 0xFFB45309, 0xFFFDE047, 0xFF7C3AED),
+    NEON("neon", 90, 0xFF059669, 0xFF6EE7B7, 0xFFF97316),
+    HERO("hero", 140, 0xFFDC2626, 0xFFFCA5A5, 0xFFFACC15);
 
     companion object {
-        fun fromId(id: String): AvatarBadge = entries.firstOrNull { it.id == id } ?: GOOFY
+        fun fromId(id: String): LungiStyle = entries.firstOrNull { it.id == id } ?: CLASSIC
+    }
+}
+
+enum class FunnyRide(val id: String, val emoji: String, val cost: Int, val bodyHex: Long) {
+    RICKSHAW("rickshaw", "🛺", 0, 0xFF10B981),
+    TORTOISE("tortoise", "🐢", 40, 0xFF22C55E),
+    CHICKEN("chicken", "🐔", 80, 0xFFF59E0B),
+    BANANA("banana", "🍌", 120, 0xFFEAB308),
+    UFO("ufo", "🛸", 200, 0xFF8B5CF6);
+
+    companion object {
+        fun fromId(id: String): FunnyRide = entries.firstOrNull { it.id == id } ?: RICKSHAW
     }
 }
 
@@ -73,7 +83,7 @@ enum class AchievementId(val id: String) {
     FIRST_SPRINT("first_sprint"),
     FEVER_MAX("fever_max"),
     HIGH_SCORER("high_scorer"),
-    SHARPSHOOTER("sharpshooter"),
+    STAR_HUNTER("star_hunter"),
     DAILY_HERO("daily_hero"),
     EXPLORER("explorer"),
     STREAK_3("streak_3"),
@@ -84,20 +94,34 @@ enum class AchievementId(val id: String) {
     }
 }
 
+data class GameLevelSpec(
+    val mode: GameMode,
+    val levelNumber: Int,
+    val targetDistanceMeters: Int,
+    val baseSpeed: Float,
+    val roadBgHex: Long,
+    val shoulderHex: Long,
+    val stripeHex: Long,
+    val isRailTheme: Boolean = false,
+    val isRainTheme: Boolean = false
+)
+
 data class PlayerProgress(
     val onboardingCompleted: Boolean = false,
     val xp: Int = 0,
     val coins: Int = 0,
     val totalGames: Int = 0,
-    val totalCorrect: Int = 0,
-    val totalAttempts: Int = 0,
     val dailyStreak: Int = 0,
     val lastDailyDate: String = "",
     val bestScores: Map<GameMode, Int> = emptyMap(),
     val playedModes: Set<GameMode> = emptySet(),
+    // Keys are "lungi_run_1" .. "crazy_race_5", values are 0..3 stars
+    val levelStars: Map<String, Int> = emptyMap(),
     val unlockedAchievements: Set<AchievementId> = emptySet(),
-    val unlockedAvatars: Set<AvatarBadge> = setOf(AvatarBadge.GOOFY),
-    val selectedAvatar: AvatarBadge = AvatarBadge.GOOFY,
+    val unlockedLungis: Set<LungiStyle> = setOf(LungiStyle.CLASSIC),
+    val selectedLungi: LungiStyle = LungiStyle.CLASSIC,
+    val unlockedRides: Set<FunnyRide> = setOf(FunnyRide.RICKSHAW),
+    val selectedRide: FunnyRide = FunnyRide.RICKSHAW,
     val unlockedPalettes: Set<AccentPalette> = setOf(AccentPalette.OCEAN),
     val selectedPalette: AccentPalette = AccentPalette.OCEAN,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
@@ -108,25 +132,33 @@ data class PlayerProgress(
     val level: Int get() = ProgressionEngine.calculateLevel(xp)
     val xpInCurrentLevel: Int get() = ProgressionEngine.xpProgressInLevel(xp)
     val xpRequiredForNextLevel: Int get() = ProgressionEngine.xpForNextLevel(level)
-    val overallAccuracyPercent: Int
-        get() = if (totalAttempts <= 0) 0 else ((totalCorrect * 100) / totalAttempts).coerceIn(0, 100)
+
+    fun starsFor(mode: GameMode, levelNumber: Int): Int = levelStars["${mode.id}_$levelNumber"] ?: 0
+
+    fun isLevelUnlocked(mode: GameMode, levelNumber: Int): Boolean {
+        if (levelNumber <= 1) return true
+        return starsFor(mode, levelNumber - 1) > 0
+    }
+
+    fun totalStarsFor(mode: GameMode): Int = (1..5).sumOf { starsFor(mode, it) }
+
+    val totalStarsAll: Int get() = GameMode.entries.sumOf { totalStarsFor(it) }
 }
 
 data class GameSessionSummary(
     val mode: GameMode,
+    val levelNumber: Int,
     val isPractice: Boolean,
     val isDaily: Boolean,
+    val levelCleared: Boolean,
+    val starsEarned: Int,
     val score: Int,
-    val correctCount: Int,
-    val wrongCount: Int,
+    val distanceMeters: Int,
+    val hitsTaken: Int,
     val maxComboMultiplier: Int,
     val xpEarned: Int,
     val coinsEarned: Int,
     val isNewPersonalBest: Boolean,
     val leveledUp: Boolean,
     val newlyUnlockedAchievements: Set<AchievementId>
-) {
-    val totalAttempts: Int get() = correctCount + wrongCount
-    val accuracyPercent: Int
-        get() = if (totalAttempts <= 0) 0 else ((correctCount * 100) / totalAttempts).coerceIn(0, 100)
-}
+)
