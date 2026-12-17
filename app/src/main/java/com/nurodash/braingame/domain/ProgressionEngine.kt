@@ -17,6 +17,15 @@ object ProgressionEngine {
         return basePoints.coerceAtLeast(10) * multiplier
     }
 
+    fun calculateStarsForLevelClear(hitsTaken: Int, levelCleared: Boolean): Int {
+        if (!levelCleared) return 0
+        return when {
+            hitsTaken <= 0 -> 3
+            hitsTaken == 1 -> 2
+            else -> 1
+        }
+    }
+
     fun calculateLevel(totalXp: Int): Int {
         var remaining = totalXp.coerceAtLeast(0)
         var level = 1
