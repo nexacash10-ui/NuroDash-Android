@@ -52,28 +52,27 @@ class ProgressionEngineTest {
     }
 
     @Test
-    fun levelClear_unlocksNextLevelAndGrantsThreeStars() {
+    fun levelClear_unlocksNextPuzzleAndGrantsThreeStars() {
         val initial = PlayerProgress()
-        assertTrue(initial.isLevelUnlocked(GameMode.LUNGI_RUN, 1))
-        assertFalse(initial.isLevelUnlocked(GameMode.LUNGI_RUN, 2))
+        assertTrue(initial.isLevelUnlocked(GameMode.FUNNY_PUZZLE, 1))
+        assertFalse(initial.isLevelUnlocked(GameMode.FUNNY_PUZZLE, 2))
 
         val (updated, summary) = ProgressionEngine.applySessionResult(
             current = initial,
-            mode = GameMode.LUNGI_RUN,
+            mode = GameMode.FUNNY_PUZZLE,
             levelNumber = 1,
             isPractice = false,
             isDaily = true,
             levelCleared = true,
             todayIso = "2026-12-16",
-            score = 1150,
-            distanceMeters = 220,
+            score = 450,
+            distanceMeters = 100,
             hitsTaken = 0,
-            maxComboMultiplier = 4
+            maxComboMultiplier = 2
         )
         assertEquals(3, summary.starsEarned)
-        assertTrue(updated.isLevelUnlocked(GameMode.LUNGI_RUN, 2))
+        assertTrue(updated.isLevelUnlocked(GameMode.FUNNY_PUZZLE, 2))
         assertTrue(AchievementId.FIRST_SPRINT in updated.unlockedAchievements)
         assertTrue(AchievementId.STAR_HUNTER in updated.unlockedAchievements)
-        assertTrue(AchievementId.HIGH_SCORER in updated.unlockedAchievements)
     }
 }

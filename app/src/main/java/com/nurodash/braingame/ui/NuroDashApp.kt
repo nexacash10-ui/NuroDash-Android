@@ -130,10 +130,10 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                                 todayIso = viewModel.todayIso(),
                                 onSelectMode = { mode -> navController.navigate(Routes.levels(mode)) },
                                 onStartDaily = {
-                                    // Alternate Daily Challenge deterministically between Lungi Run & Crazy Race
-                                    val daySeed = viewModel.todayIso().hashCode()
-                                    val dailyMode = if (daySeed % 2 == 0) GameMode.LUNGI_RUN else GameMode.CRAZY_RACE
-                                    viewModel.startLevel(mode = dailyMode, levelNumber = 2, isPractice = false, isDaily = true)
+                                    val modes = GameMode.entries
+                                    val pick = modes[kotlin.math.abs(viewModel.todayIso().hashCode()) % modes.size]
+                                    val lvl = if (pick == GameMode.FUNNY_PUZZLE) 1 else 2
+                                    viewModel.startLevel(mode = pick, levelNumber = lvl, isPractice = false, isDaily = true)
                                     navController.navigate(Routes.PLAY)
                                 }
                             )
@@ -191,6 +191,9 @@ fun NuroDashApp(viewModel: NuroDashViewModel = viewModel()) {
                                 onSteerRight = viewModel::steerRight,
                                 onJump = viewModel::triggerJump,
                                 onHorn = viewModel::triggerHorn,
+                                onDragPuzzle = viewModel::updatePuzzleDrag,
+                                onPuzzleAction = viewModel::triggerPuzzleAction,
+                                onRevealPuzzleHint = viewModel::revealPuzzleHint,
                                 onPause = viewModel::pauseGame,
                                 onResume = viewModel::resumeGame,
                                 onRestart = {

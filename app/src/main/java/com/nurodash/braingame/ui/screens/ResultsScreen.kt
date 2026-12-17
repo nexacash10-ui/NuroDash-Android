@@ -48,8 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nurodash.braingame.R
+import com.nurodash.braingame.domain.GameMode
 import com.nurodash.braingame.domain.GameSessionSummary
-import com.nurodash.braingame.domain.ProgressionEngine
 import com.nurodash.braingame.ui.components.ConfettiBurstOverlay
 import com.nurodash.braingame.ui.funnyRankResForScore
 import com.nurodash.braingame.ui.levelNameRes
@@ -68,10 +68,10 @@ fun ResultsScreen(
 ) {
     val context = LocalContext.current
     val modeName = tr(summary.mode.titleRes())
-    val shareBody = tr(R.string.share_text_fmt, modeName, summary.score, summary.distanceMeters, summary.maxComboMultiplier)
+    val shareBody = tr(R.string.share_text_fmt, modeName, summary.score, summary.maxComboMultiplier)
     val shareTitle = tr(R.string.share_chooser_title)
     val funnyRankTitle = tr(funnyRankResForScore(summary.score))
-    val hasNextLevel = !summary.isPractice && summary.levelCleared && summary.levelNumber < ProgressionEngine.MAX_LEVEL_NUMBER
+    val hasNextLevel = !summary.isPractice && summary.levelCleared && summary.levelNumber < summary.mode.levelCount
 
     var targetScore by remember { mutableIntStateOf(0) }
     LaunchedEffect(summary.score) { targetScore = summary.score }
@@ -99,7 +99,6 @@ fun ResultsScreen(
                     textAlign = TextAlign.Center
                 )
 
-                // Earned 1–3 Level Stars Row!
                 if (!summary.isPractice) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (s in 1..3) {
@@ -164,7 +163,8 @@ fun ResultsScreen(
                         Text(text = displayScore.toString(), fontSize = 50.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            StatColumn(tr(R.string.results_distance), "${summary.distanceMeters}m")
+                            val progressStr = if (summary.mode == GameMode.FUNNY_PUZZLE) "${summary.distanceMeters}%" else "${summary.distanceMeters}m"
+                            StatColumn(tr(R.string.results_distance), progressStr)
                             StatColumn(tr(R.string.results_best_combo), "x${summary.maxComboMultiplier}")
                         }
                         Spacer(modifier = Modifier.height(14.dp))

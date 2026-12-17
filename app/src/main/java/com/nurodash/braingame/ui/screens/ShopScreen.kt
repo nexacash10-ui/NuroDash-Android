@@ -78,7 +78,6 @@ fun ShopScreen(
             }
         }
 
-        // Lungi & Gamcha Wardrobe
         item { Text(text = tr(R.string.shop_lungi_header), style = MaterialTheme.typography.titleLarge) }
 
         items(LungiStyle.entries.size) { idx ->
@@ -137,7 +136,6 @@ fun ShopScreen(
             }
         }
 
-        // Racing Rides Garage
         item { Text(text = tr(R.string.shop_rides_header), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp)) }
 
         items(FunnyRide.entries.size) { idx ->
@@ -194,7 +192,6 @@ fun ShopScreen(
             }
         }
 
-        // App Accent Themes
         item { Text(text = tr(R.string.shop_palettes_header), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp)) }
 
         items(AccentPalette.entries.size) { idx ->

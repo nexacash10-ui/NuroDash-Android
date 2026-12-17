@@ -51,7 +51,7 @@ fun StatsScreen(progress: PlayerProgress, modifier: Modifier = Modifier) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KpiCard(tr(R.string.stats_total_games), progress.totalGames.toString(), Modifier.weight(1f))
-                    KpiCard(tr(R.string.stats_total_stars), "⭐ ${progress.totalStarsAll}/30", Modifier.weight(1f))
+                    KpiCard(tr(R.string.stats_total_stars), "⭐ ${progress.totalStarsAll}/${GameMode.totalMaxStarsAll}", Modifier.weight(1f))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KpiCard(tr(R.string.stats_total_distance), bestAll.toString(), Modifier.weight(1f))
@@ -69,7 +69,7 @@ fun StatsScreen(progress: PlayerProgress, modifier: Modifier = Modifier) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(text = "${mode.emoji} ${tr(mode.titleRes())}", style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                text = "${progress.bestScores[mode] ?: 0}  (⭐ ${progress.totalStarsFor(mode)}/15)",
+                                text = "${progress.bestScores[mode] ?: 0}  (⭐ ${progress.totalStarsFor(mode)}/${mode.levelCount * 3})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary

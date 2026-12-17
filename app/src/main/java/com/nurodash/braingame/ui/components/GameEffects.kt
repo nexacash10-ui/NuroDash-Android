@@ -51,10 +51,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Custom 2D Cartoon Character: Lungi-Gamcha Chacha running in Subway-Chase style!
- * Features flapping checkered lungi, flying gamcha scarf, pumping legs, mustache, and chili jetpack VFX!
- */
 fun DrawScope.drawLungiChachaCharacter(
     centerX: Float,
     baseY: Float,
@@ -70,7 +66,6 @@ fun DrawScope.drawLungiChachaCharacter(
     val stride = sin(runPhase * 2f * Math.PI).toFloat()
     val bob = kotlin.math.abs(cos(runPhase * 2f * Math.PI).toFloat()) * 4f * s
 
-    // Ground shadow shrinks smoothly when jumping high!
     val shadowScale = (1f - (jumpHeightPx / (120f * s)).coerceIn(0f, 0.55f))
     drawOval(
         color = Color.Black.copy(alpha = 0.34f * shadowScale),
@@ -78,7 +73,6 @@ fun DrawScope.drawLungiChachaCharacter(
         size = Size(48f * s * shadowScale, 14f * s * shadowScale)
     )
 
-    // Chili Nitro Jetpack Flame VFX behind Chacha!
     if (isTurbo) {
         val flicker = 0.85f + 0.3f * sin(runPhase * 12f * Math.PI).toFloat()
         drawOval(
@@ -97,33 +91,24 @@ fun DrawScope.drawLungiChachaCharacter(
     rotate(degrees = tilt, pivot = Offset(centerX, y)) {
         val cy = y - bob
 
-        // Flying Red/Gold Gamcha Scarf streaming behind shoulders
         val gamchaColor = Color(style.gamchaHex)
         val scarfPath = Path().apply {
             moveTo(centerX - 10f * s, cy - 16f * s)
-            quadraticTo(
-                centerX - 28f * s - stride * 8f * s,
-                cy - 4f * s,
-                centerX - 20f * s + stride * 10f * s,
-                cy + 14f * s
-            )
+            quadraticTo(centerX - 28f * s - stride * 8f * s, cy - 4f * s, centerX - 20f * s + stride * 10f * s, cy + 14f * s)
             lineTo(centerX - 10f * s + stride * 6f * s, cy + 12f * s)
             close()
         }
         drawPath(scarfPath, color = gamchaColor)
         drawPath(scarfPath, color = Color.White.copy(alpha = 0.45f), style = Stroke(width = 2.2f * s))
 
-        // Running Legs (animated stride)
         val skinColor = Color(0xFFD99B66)
         val leftFootY = cy + 16f * s + stride * 7f * s
         val rightFootY = cy + 16f * s - stride * 7f * s
         drawLine(skinColor, Offset(centerX - 7f * s, cy + 4f * s), Offset(centerX - 9f * s, leftFootY), strokeWidth = 6f * s, cap = StrokeCap.Round)
         drawLine(skinColor, Offset(centerX + 7f * s, cy + 4f * s), Offset(centerX + 9f * s, rightFootY), strokeWidth = 6f * s, cap = StrokeCap.Round)
-        // Flip-flop sandals
         drawOval(Color(0xFF0F172A), Offset(centerX - 14f * s, leftFootY - 2f * s), Size(10f * s, 6f * s))
         drawOval(Color(0xFF0F172A), Offset(centerX + 4f * s, rightFootY - 2f * s), Size(10f * s, 6f * s))
 
-        // Flapping Checkered Lungi (Trapezoid skirt that flares dynamically!)
         val lungiPrimary = Color(style.lungiPrimaryHex)
         val lungiStripe = Color(style.lungiStripeHex)
         val flare = 4f * s * kotlin.math.abs(stride)
@@ -135,29 +120,22 @@ fun DrawScope.drawLungiChachaCharacter(
             close()
         }
         drawPath(lungiPath, color = lungiPrimary)
-        // Lungi check stripes
         drawLine(lungiStripe, Offset(centerX - 15f * s, cy + 5f * s), Offset(centerX + 15f * s, cy + 5f * s), strokeWidth = 3f * s)
         drawLine(lungiStripe, Offset(centerX, cy - 4f * s), Offset(centerX, cy + 14f * s), strokeWidth = 2.5f * s)
-        // Knot at waist
         drawCircle(lungiPrimary, radius = 5.5f * s, center = Offset(centerX, cy - 4f * s))
 
-        // White Genji / Vest Torso
         drawRoundRect(
             color = Color(0xFFF8FAFC),
             topLeft = Offset(centerX - 13f * s, cy - 22f * s),
             size = Size(26f * s, 19f * s),
             cornerRadius = CornerRadius(8f * s, 8f * s)
         )
-        // Gamcha draped over shoulder
         drawLine(gamchaColor, Offset(centerX - 11f * s, cy - 21f * s), Offset(centerX + 9f * s, cy - 6f * s), strokeWidth = 5f * s, cap = StrokeCap.Round)
 
-        // Pumping Cartoon Arms
         drawLine(skinColor, Offset(centerX - 13f * s, cy - 17f * s), Offset(centerX - 22f * s, cy - 8f * s - stride * 8f * s), strokeWidth = 5.5f * s, cap = StrokeCap.Round)
         drawLine(skinColor, Offset(centerX + 13f * s, cy - 17f * s), Offset(centerX + 22f * s, cy - 8f * s + stride * 8f * s), strokeWidth = 5.5f * s, cap = StrokeCap.Round)
 
-        // Funny Head + Gamcha Headband + Expressive Eyes
         drawCircle(skinColor, radius = 12.5f * s, center = Offset(centerX, cy - 33f * s))
-        // Hair tuft & Gamcha headband tied around head!
         drawArc(
             color = gamchaColor,
             startAngle = 190f,
@@ -167,17 +145,12 @@ fun DrawScope.drawLungiChachaCharacter(
             size = Size(25f * s, 25f * s),
             style = Stroke(width = 5f * s)
         )
-        // Cute knotted gamcha ear tails sticking out!
         drawLine(gamchaColor, Offset(centerX + 11f * s, cy - 38f * s), Offset(centerX + 19f * s, cy - 43f * s + stride * 3f * s), strokeWidth = 3.5f * s, cap = StrokeCap.Round)
-        // Fluffy hair bangs / funny back of head look
         drawCircle(Color(0xFF1E293B), radius = 4f * s, center = Offset(centerX - 9f * s, cy - 35f * s))
         drawCircle(Color(0xFF1E293B), radius = 4f * s, center = Offset(centerX + 9f * s, cy - 35f * s))
     }
 }
 
-/**
- * Hilarious Chasing Guard Mama (whistle-blowing comedy security guard chasing Chacha!)
- */
 fun DrawScope.drawGuardMamaChaser(
     centerX: Float,
     baseY: Float,
@@ -189,48 +162,37 @@ fun DrawScope.drawGuardMamaChaser(
     val bob = kotlin.math.abs(cos(runPhase * 2.2f * Math.PI).toFloat()) * 4f * s
     val cy = baseY - bob
 
-    // Shadow
     drawOval(Color.Black.copy(alpha = 0.3f), Offset(centerX - 24f * s, baseY + 12f * s), Size(48f * s, 12f * s))
-
-    // Khaki Uniform Legs
     drawLine(Color(0xFF78350F), Offset(centerX - 7f * s, cy + 4f * s), Offset(centerX - 9f * s, cy + 16f * s - stride * 7f * s), strokeWidth = 6.5f * s, cap = StrokeCap.Round)
     drawLine(Color(0xFF78350F), Offset(centerX + 7f * s, cy + 4f * s), Offset(centerX + 9f * s, cy + 16f * s + stride * 7f * s), strokeWidth = 6.5f * s, cap = StrokeCap.Round)
 
-    // Big Round Comedy Belly Uniform
     drawRoundRect(
         color = Color(0xFFD97706),
         topLeft = Offset(centerX - 16f * s, cy - 20f * s),
         size = Size(32f * s, 26f * s),
         cornerRadius = CornerRadius(12f * s, 12f * s)
     )
-    // Belt + Gold Buckle
     drawLine(Color(0xFF1E293B), Offset(centerX - 16f * s, cy - 2f * s), Offset(centerX + 16f * s, cy - 2f * s), strokeWidth = 4f * s)
     drawRect(Color(0xFFFACC15), Offset(centerX - 4f * s, cy - 4.5f * s), Size(8f * s, 5f * s))
 
-    // Waving Stick / Whistle Arm
     val waveY = cy - 22f * s + stride * 8f * s
     drawLine(Color(0xFFD97706), Offset(centerX + 15f * s, cy - 14f * s), Offset(centerX + 24f * s, waveY), strokeWidth = 5.5f * s, cap = StrokeCap.Round)
     drawLine(Color(0xFF92400E), Offset(centerX + 24f * s, waveY), Offset(centerX + 30f * s, waveY - 14f * s), strokeWidth = 4f * s, cap = StrokeCap.Round)
 
-    // Head + Guard Cap
     drawCircle(Color(0xFFD99B66), radius = 12f * s, center = Offset(centerX, cy - 31f * s))
     drawRoundRect(Color(0xFF1E3A8A), Offset(centerX - 13f * s, cy - 43f * s), Size(26f * s, 10f * s), CornerRadius(6f * s, 6f * s))
     drawCircle(Color(0xFFFACC15), radius = 2.5f * s, center = Offset(centerX, cy - 38f * s))
 
-    // Whistle sound waves VFX!
     val ringAlpha = (0.65f * kotlin.math.abs(stride)).coerceIn(0.15f, 0.7f)
     drawCircle(Color(0xFFFACC15).copy(alpha = ringAlpha), radius = (14f + kotlin.math.abs(stride) * 10f) * s, center = Offset(centerX - 14f * s, cy - 32f * s), style = Stroke(width = 2f * s))
 }
 
-/**
- * Real-Time Particle VFX Engine for Compose Canvas!
- */
 data class VfxParticle(
-    val xFraction: Float,   // 0..1 across road width
-    val yFraction: Float,   // 0..1 down road height
+    val xFraction: Float,
+    val yFraction: Float,
     val vx: Float,
     val vy: Float,
-    val life: Float,        // 1f -> 0f
+    val life: Float,
     val sizeDp: Float,
     val colorHex: Long
 )
@@ -310,13 +272,13 @@ fun FloatingComedyReaction(
 
     LaunchedEffect(eventId) {
         progress.snapTo(0f)
-        progress.animateTo(1f, animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing))
     }
 
     val p = progress.value
     if (p < 0.99f) {
-        val alpha = if (p < 0.65f) 1f else ((1f - p) / 0.35f).coerceIn(0f, 1f)
-        val translateY = -p * 48f
+        val alpha = if (p < 0.7f) 1f else ((1f - p) / 0.3f).coerceIn(0f, 1f)
+        val translateY = -p * 42f
         val scale = if (p < 0.2f) 0.78f + p * 1.4f else 1.06f - (p - 0.2f) * 0.1f
 
         Surface(

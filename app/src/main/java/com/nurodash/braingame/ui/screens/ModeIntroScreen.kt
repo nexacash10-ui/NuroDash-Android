@@ -112,24 +112,17 @@ fun ModeIntroScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (unlocked) {
-                                    Text(
-                                        text = "${spec.levelNumber}",
-                                        color = Color.White,
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
+                                    Text(text = "${spec.levelNumber}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                                 } else {
                                     Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
+                                Text(text = tr(levelNameRes(mode, spec.levelNumber)), style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    text = tr(levelNameRes(mode, spec.levelNumber)),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = tr(R.string.levels_goal_fmt, spec.targetDistanceMeters),
+                                    text = if (mode == GameMode.FUNNY_PUZZLE) tr(R.string.levels_puzzle_badge)
+                                    else tr(R.string.levels_goal_fmt, spec.targetDistanceMeters),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -164,15 +157,16 @@ fun ModeIntroScreen(
                 }
             }
 
-            // Relaxed Endless Free Run Button
-            item {
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedButton(
-                    onClick = { onStartLevel(1, true) },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text(text = "♾️ ${tr(R.string.levels_practice_btn)}", style = MaterialTheme.typography.titleMedium)
+            if (mode != GameMode.FUNNY_PUZZLE) {
+                item {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    OutlinedButton(
+                        onClick = { onStartLevel(1, true) },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(text = "♾️ ${tr(R.string.levels_practice_btn)}", style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
         }

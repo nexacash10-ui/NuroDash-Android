@@ -18,14 +18,13 @@ import com.nurodash.braingame.domain.FunnyRide
 import com.nurodash.braingame.domain.GameMode
 import com.nurodash.braingame.domain.LungiStyle
 import com.nurodash.braingame.domain.PlayerProgress
-import com.nurodash.braingame.domain.ProgressionEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 private val Context.nuroDashDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "nurodash_lungi_v1"
+    name = "nurodash_worldclass_v1"
 )
 
 class ProgressRepository(private val context: Context) {
@@ -67,7 +66,7 @@ class ProgressRepository(private val context: Context) {
             }
             val stars = buildMap {
                 for (mode in GameMode.entries) {
-                    for (lvl in 1..ProgressionEngine.MAX_LEVEL_NUMBER) {
+                    for (lvl in 1..mode.levelCount) {
                         val s = prefs[Keys.levelStarsKey(mode, lvl)] ?: 0
                         if (s > 0) put("${mode.id}_$lvl", s.coerceIn(0, 3))
                     }
@@ -135,7 +134,7 @@ class ProgressRepository(private val context: Context) {
             prefs[Keys.HAPTICS_ENABLED] = progress.hapticsEnabled
             for (mode in GameMode.entries) {
                 prefs[Keys.bestScoreKey(mode)] = progress.bestScores[mode] ?: 0
-                for (lvl in 1..ProgressionEngine.MAX_LEVEL_NUMBER) {
+                for (lvl in 1..mode.levelCount) {
                     prefs[Keys.levelStarsKey(mode, lvl)] = progress.starsFor(mode, lvl)
                 }
             }
@@ -179,7 +178,7 @@ class ProgressRepository(private val context: Context) {
             prefs[Keys.SELECTED_PALETTE] = AccentPalette.OCEAN.id
             for (mode in GameMode.entries) {
                 prefs[Keys.bestScoreKey(mode)] = 0
-                for (lvl in 1..ProgressionEngine.MAX_LEVEL_NUMBER) {
+                for (lvl in 1..mode.levelCount) {
                     prefs[Keys.levelStarsKey(mode, lvl)] = 0
                 }
             }

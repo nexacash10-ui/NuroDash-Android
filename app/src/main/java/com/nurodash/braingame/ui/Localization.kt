@@ -49,12 +49,14 @@ fun tr(@StringRes resId: Int, vararg args: Any): String {
 @StringRes
 fun GameMode.titleRes(): Int = when (this) {
     GameMode.LUNGI_RUN -> R.string.mode_lungi_run
+    GameMode.FUNNY_PUZZLE -> R.string.mode_funny_puzzle
     GameMode.CRAZY_RACE -> R.string.mode_crazy_race
 }
 
 @StringRes
 fun GameMode.descRes(): Int = when (this) {
     GameMode.LUNGI_RUN -> R.string.mode_lungi_run_desc
+    GameMode.FUNNY_PUZZLE -> R.string.mode_funny_puzzle_desc
     GameMode.CRAZY_RACE -> R.string.mode_crazy_race_desc
 }
 
@@ -66,6 +68,16 @@ fun levelNameRes(mode: GameMode, levelNumber: Int): Int = when (mode) {
         3 -> R.string.lvl_run_3
         4 -> R.string.lvl_run_4
         else -> R.string.lvl_run_5
+    }
+    GameMode.FUNNY_PUZZLE -> when (levelNumber) {
+        1 -> R.string.lvl_puz_1
+        2 -> R.string.lvl_puz_2
+        3 -> R.string.lvl_puz_3
+        4 -> R.string.lvl_puz_4
+        5 -> R.string.lvl_puz_5
+        6 -> R.string.lvl_puz_6
+        7 -> R.string.lvl_puz_7
+        else -> R.string.lvl_puz_8
     }
     GameMode.CRAZY_RACE -> when (levelNumber) {
         1 -> R.string.lvl_race_1

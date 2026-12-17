@@ -11,6 +11,7 @@ import com.nurodash.braingame.data.ProgressRepository
 import com.nurodash.braingame.domain.AccentPalette
 import com.nurodash.braingame.domain.AppLanguage
 import com.nurodash.braingame.domain.AppThemeMode
+import com.nurodash.braingame.domain.FunnyPuzzleValidator
 import com.nurodash.braingame.domain.FunnyRide
 import com.nurodash.braingame.domain.GameLevelSpec
 import com.nurodash.braingame.domain.GameMode
@@ -58,17 +59,23 @@ data class ActiveGameState(
     @StringRes val reactionQuipRes: Int = 0,
     val reactionPointsDelta: Int = 0,
     val reactionPositive: Boolean = true,
-    // Action physics
+    // Action Runner / Racer physics
     val playerLane: Int = 1,
     val roadScrollOffset: Float = 0f,
     val runAnimPhase: Float = 0f,
-    val jumpProgress: Float = 0f,       // 0f = ground, >0f..1f = parabolic jump arc!
-    val guardDistanceFactor: Float = 0f, // 0f = far behind, 1f = right on Chacha's heels!
+    val jumpProgress: Float = 0f,
+    val guardDistanceFactor: Float = 0f,
     val turboTicksLeft: Int = 0,
     val shakeTicksLeft: Int = 0,
     val hornWaveTicksLeft: Int = 0,
     val entities: List<TrackEntity> = emptyList(),
-    val particles: List<VfxParticle> = emptyList()
+    val particles: List<VfxParticle> = emptyList(),
+    // Interactive Visual Funny Puzzle state
+    val puzzleHintVisible: Boolean = false,
+    val puzzleSolved: Boolean = false,
+    val puzzleDragX: Float = 0f,
+    val puzzleDragY: Float = 0f,
+    val puzzleActionDone: Boolean = false
 ) {
     val comboMultiplier: Int get() = ProgressionEngine.comboMultiplier(currentStreak)
     val isTurboActive: Boolean get() = turboTicksLeft > 0
@@ -106,7 +113,6 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
 
     fun todayIso(): String = LocalDate.now().toString()
 
-    // Settings, Onboarding & Wardrobe/Garage
     fun completeOnboarding() = viewModelScope.launch { repository.setOnboardingCompleted() }
     fun setTheme(mode: AppThemeMode) = viewModelScope.launch { repository.setThemeMode(mode) }
     fun setLanguage(lang: AppLanguage) = viewModelScope.launch { repository.setLanguage(lang) }
@@ -164,14 +170,14 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
             guardDistanceFactor = if (mode == GameMode.LUNGI_RUN) 0.55f else 0f
         )
 
-        if (mode == GameMode.LUNGI_RUN) {
-            soundManager.playWhistle(progress.value.soundEnabled)
+        if (mode == GameMode.FUNNY_PUZZLE) {
+            soundManager.playTick(progress.value.soundEnabled)
         } else {
-            soundManager.playHorn(progress.value.soundEnabled)
+            if (mode == GameMode.LUNGI_RUN) soundManager.playWhistle(progress.value.soundEnabled)
+            else soundManager.playHorn(progress.value.soundEnabled)
+            spawnNextWave()
+            startPhysicsLoop()
         }
-
-        spawnNextWave()
-        startPhysicsLoop()
     }
 
     fun pauseGame() {
@@ -185,24 +191,134 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         val st = _gameState.value
         if (st.isFinished || !st.isPaused) return
         _gameState.update { it.copy(isPaused = false) }
-        startPhysicsLoop()
+        if (st.mode != GameMode.FUNNY_PUZZLE) startPhysicsLoop()
     }
 
     fun finishPracticeNow() {
-        if (!_gameState.value.isFinished) {
-            completeSession(levelCleared = false)
-        }
+        if (!_gameState.value.isFinished) completeSession(levelCleared = false)
     }
 
     fun abortSession() {
         cancelAllJobs()
     }
 
-    // --- PLAYER CONTROLS (SWIPE / TAP LANE / JUMP / HORN) ---
+    // ==========================================================================
+    // INTERACTIVE VISUAL FUNNY PUZZLE ACTIONS (8 LEVELS)
+    // ==========================================================================
+
+    fun revealPuzzleHint() {
+        soundManager.playTick(progress.value.soundEnabled)
+        _gameState.update { it.copy(puzzleHintVisible = true) }
+    }
+
+    fun updatePuzzleDrag(dxFraction: Float, dyFraction: Float) {
+        val st = _gameState.value
+        if (st.isPaused || st.isFinished || st.puzzleSolved || st.mode != GameMode.FUNNY_PUZZLE) return
+        val nx = (st.puzzleDragX + dxFraction).coerceIn(-0.75f, 0.75f)
+        val ny = (st.puzzleDragY + dyFraction).coerceIn(-0.65f, 0.65f)
+        _gameState.update { it.copy(puzzleDragX = nx, puzzleDragY = ny) }
+
+        val lvl = st.levelSpec.levelNumber
+        when (lvl) {
+            1 -> if (FunnyPuzzleValidator.isFishCloseEnoughToCat(nx, ny)) solveCurrentPuzzle()
+            3 -> if (FunnyPuzzleValidator.isCloudMovedOffSun(nx, ny)) solveCurrentPuzzle()
+            4 -> if (!st.puzzleActionDone && FunnyPuzzleValidator.areLeavesMovedAside(nx)) {
+                soundManager.playJump(progress.value.soundEnabled)
+                _gameState.update { it.copy(puzzleActionDone = true) }
+            }
+            6 -> if (!st.puzzleActionDone && FunnyPuzzleValidator.isConeClearedFromParking(nx, ny)) {
+                soundManager.playJump(progress.value.soundEnabled)
+                _gameState.update { it.copy(puzzleActionDone = true) }
+            }
+        }
+    }
+
+    fun triggerPuzzleAction(actionId: String) {
+        val st = _gameState.value
+        if (st.isPaused || st.isFinished || st.puzzleSolved || st.mode != GameMode.FUNNY_PUZZLE) return
+        val lvl = st.levelSpec.levelNumber
+
+        when (lvl) {
+            1 -> if (actionId == "cage_btn") teaseWrongPuzzleTap(R.string.puz_tease_cage)
+            2 -> if (actionId == "sun") solveCurrentPuzzle() else teaseWrongPuzzleTap(R.string.puz_tease_tall)
+            3 -> if (actionId == "guard") teaseWrongPuzzleTap(R.string.puz_tease_snore)
+            4 -> when (actionId) {
+                "leaves" -> {
+                    soundManager.playJump(progress.value.soundEnabled)
+                    _gameState.update { it.copy(puzzleActionDone = true, puzzleDragX = 0.35f) }
+                }
+                "ans_6" -> solveCurrentPuzzle()
+                else -> teaseWrongPuzzleTap(R.string.puz_tease_count)
+            }
+            5 -> if (actionId == "monkey") solveCurrentPuzzle() else teaseWrongPuzzleTap(R.string.puz_tease_innocent)
+            6 -> when (actionId) {
+                "cone" -> {
+                    soundManager.playJump(progress.value.soundEnabled)
+                    _gameState.update { it.copy(puzzleActionDone = true, puzzleDragX = 0.45f) }
+                }
+                "park" -> if (st.puzzleActionDone) solveCurrentPuzzle() else teaseWrongPuzzleTap(R.string.puz_tease_blocked)
+            }
+            7 -> if (actionId == "equal") solveCurrentPuzzle() else teaseWrongPuzzleTap(R.string.puz_tease_weight)
+            8 -> when (actionId) {
+                "chili" -> {
+                    soundManager.playTurbo(progress.value.soundEnabled)
+                    _gameState.update { it.copy(puzzleActionDone = true) }
+                }
+                "trophy" -> if (st.puzzleActionDone) solveCurrentPuzzle() else teaseWrongPuzzleTap(R.string.puz_tease_heavy)
+            }
+        }
+    }
+
+    private fun teaseWrongPuzzleTap(@StringRes teaseRes: Int) {
+        soundManager.playWrong(progress.value.soundEnabled)
+        _gameState.update {
+            it.copy(
+                hitsTaken = it.hitsTaken + 1,
+                currentStreak = 0,
+                feedback = AnswerFeedback.WRONG,
+                reactionEventId = it.reactionEventId + 1,
+                reactionQuipRes = teaseRes,
+                reactionPointsDelta = 0,
+                reactionPositive = false
+            )
+        }
+        scheduleFeedbackReset()
+    }
+
+    private fun solveCurrentPuzzle() {
+        val st = _gameState.value
+        if (st.puzzleSolved) return
+        val pts = when (st.hitsTaken) {
+            0 -> 450
+            1 -> 300
+            else -> 180
+        }
+        soundManager.playCombo(progress.value.soundEnabled)
+        _gameState.update {
+            it.copy(
+                puzzleSolved = true,
+                score = pts,
+                distanceMeters = 100f,
+                currentStreak = if (st.hitsTaken == 0) 3 else 1,
+                maxComboMultiplier = if (st.hitsTaken == 0) 2 else 1,
+                feedback = AnswerFeedback.CORRECT
+            )
+        }
+        viewModelScope.launch {
+            delay(1350L)
+            if (!_gameState.value.isFinished) {
+                completeSession(levelCleared = true)
+            }
+        }
+    }
+
+    // ==========================================================================
+    // ACTION RUNNER & CRAZY RACER CONTROLS + PHYSICS LOOP
+    // ==========================================================================
 
     fun steerToLane(lane: Int) {
         val st = _gameState.value
-        if (st.isPaused || st.isFinished) return
+        if (st.isPaused || st.isFinished || st.mode == GameMode.FUNNY_PUZZLE) return
         val clamped = lane.coerceIn(0, TrackWaveEngine.LANE_COUNT - 1)
         if (clamped != st.playerLane) {
             soundManager.playTick(progress.value.soundEnabled)
@@ -243,10 +359,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         }
 
         _gameState.update {
-            it.copy(
-                entities = updatedEntities,
-                hornWaveTicksLeft = 14
-            )
+            it.copy(entities = updatedEntities, hornWaveTicksLeft = 14)
         }
 
         val laneX = (st.playerLane + 0.5f) / 3f
@@ -266,8 +379,6 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
             scheduleFeedbackReset()
         }
     }
-
-    // --- 30 FPS ARCADE PHYSICS + PARTICLE VFX LOOP ---
 
     private fun spawnNextWave() {
         waveCounter++
@@ -306,9 +417,9 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         physicsJob?.cancel()
         physicsJob = viewModelScope.launch {
             while (true) {
-                delay(33L) // ~30 FPS crisp lightweight arcade loop
+                delay(33L)
                 val st = _gameState.value
-                if (st.isPaused || st.isFinished) break
+                if (st.isPaused || st.isFinished || st.mode == GameMode.FUNNY_PUZZLE) break
                 tickCounter++
 
                 val speed = TrackWaveEngine.stepSpeed(st.levelSpec.baseSpeed, st.isTurboActive)
@@ -319,13 +430,11 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                 val nextShake = (st.shakeTicksLeft - 1).coerceAtLeast(0)
                 val nextHorn = (st.hornWaveTicksLeft - 1).coerceAtLeast(0)
 
-                // Jump parabolic progression (smooth 16-tick airborne hop!)
                 val nextJump = if (st.jumpProgress > 0f) {
                     val j = st.jumpProgress + 0.062f
                     if (j >= 1f) 0f else j
                 } else 0f
 
-                // Guard gradually drops back when Chacha runs cleanly, closes in when stumbled!
                 val nextGuard = if (st.mode == GameMode.LUNGI_RUN) {
                     val baseTarget = when (st.hitsTaken) {
                         0 -> 0.12f
@@ -336,7 +445,6 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                     st.guardDistanceFactor + (target - st.guardDistanceFactor) * 0.06f
                 } else 0f
 
-                // Ambient dust/flame trail particles behind player
                 val trailParticles = mutableListOf<VfxParticle>()
                 if (tickCounter % 3 == 0 && !st.isJumping) {
                     val px = (st.playerLane + 0.5f) / 3f + (sessionRandom.nextFloat() - 0.5f) * 0.05f
@@ -353,7 +461,6 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                     )
                 }
 
-                // Update existing particles
                 val aliveParticles = (st.particles + trailParticles).mapNotNull { p ->
                     val nl = p.life - 0.065f
                     if (nl <= 0f) null else p.copy(
@@ -363,7 +470,6 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                     )
                 }.takeLast(45)
 
-                // Update track entities & check collisions / jumps / dodges
                 val updatedEntities = mutableListOf<TrackEntity>()
                 var hitHazard: TrackItemType? = null
                 var collectedBonus: TrackItemType? = null
@@ -386,7 +492,6 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                             resolved = true
                             jumpedOverHazard = true
                         } else if (st.isTurboActive) {
-                            // Chili Nitro blasts right through obstacles comically!
                             resolved = true
                             dodgedHazard = true
                         } else {
@@ -416,19 +521,14 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
                     )
                 }
 
-                // Spawn new wave cleanly
                 val minExistingY = updatedEntities.minOfOrNull { it.progressY } ?: 1f
-                if (minExistingY >= 0.43f) {
-                    spawnNextWave()
-                }
+                if (minExistingY >= 0.43f) spawnNextWave()
 
-                // Check Level Clear Finish Line!
                 if (!st.isPractice && nextDist >= st.levelSpec.targetDistanceMeters) {
                     completeSession(levelCleared = true)
                     break
                 }
 
-                // Handle Gameplay Events + VFX Bursts + Audio!
                 val soundOn = progress.value.soundEnabled
                 val px = (st.playerLane + 0.5f) / 3f
 
@@ -510,11 +610,8 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
         val newMult = ProgressionEngine.comboMultiplier(newStreak)
         val gained = ProgressionEngine.calculatePoints(basePoints, st.currentStreak)
 
-        if (newMult > prevMult) {
-            soundManager.playCombo(progress.value.soundEnabled)
-        } else if (playCoinSfx) {
-            soundManager.playCorrect(progress.value.soundEnabled)
-        }
+        if (newMult > prevMult) soundManager.playCombo(progress.value.soundEnabled)
+        else if (playCoinSfx) soundManager.playCorrect(progress.value.soundEnabled)
 
         _gameState.update {
             it.copy(
@@ -534,7 +631,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     private fun scheduleFeedbackReset() {
         feedbackJob?.cancel()
         feedbackJob = viewModelScope.launch {
-            delay(420L)
+            delay(450L)
             _gameState.update { it.copy(feedback = AnswerFeedback.NONE) }
         }
     }
@@ -542,9 +639,7 @@ class NuroDashViewModel(application: Application) : AndroidViewModel(application
     private fun completeSession(levelCleared: Boolean) {
         cancelAllJobs()
         val st = _gameState.value
-        if (levelCleared) {
-            soundManager.playFinish(progress.value.soundEnabled)
-        }
+        if (levelCleared) soundManager.playFinish(progress.value.soundEnabled)
         val (updatedProgress, summary) = ProgressionEngine.applySessionResult(
             current = progress.value,
             mode = st.mode,

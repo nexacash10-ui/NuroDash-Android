@@ -8,12 +8,10 @@ enum class TrackItemType(
     val canJumpOver: Boolean,
     val scaredByHorn: Boolean
 ) {
-    // Hazards
     BANANA("🍌", isHazard = true, canJumpOver = true, scaredByHorn = false),
     BARRIER("🚧", isHazard = true, canJumpOver = true, scaredByHorn = false),
     PUDDLE("💧", isHazard = true, canJumpOver = true, scaredByHorn = false),
     COW("🐄", isHazard = true, canJumpOver = false, scaredByHorn = true),
-    // Collectibles
     SWEET("🍡", isHazard = false, canJumpOver = false, scaredByHorn = false),
     COIN("🪙", isHazard = false, canJumpOver = false, scaredByHorn = false),
     CHILI("🌶️", isHazard = false, canJumpOver = false, scaredByHorn = false)
@@ -21,11 +19,11 @@ enum class TrackItemType(
 
 data class TrackEntity(
     val id: Int,
-    val lane: Int,          // 0, 1, or 2
-    val progressY: Float,   // 0f (top) -> 1f (bottom)
+    val lane: Int,
+    val progressY: Float,
     val type: TrackItemType,
     val resolved: Boolean = false,
-    val scaredOffsetX: Float = 0f // Used when Honking scares sleepy cows off the road!
+    val scaredOffsetX: Float = 0f
 )
 
 object LevelCatalog {
@@ -37,6 +35,18 @@ object LevelCatalog {
         GameLevelSpec(GameMode.LUNGI_RUN, 5, 650, 0.031f, 0xFF1E1B4B, 0xFF9333EA, 0xFFFACC15, isRailTheme = true)
     )
 
+    val puzzleLevels: List<GameLevelSpec> = (1..8).map { lvl ->
+        GameLevelSpec(
+            mode = GameMode.FUNNY_PUZZLE,
+            levelNumber = lvl,
+            targetDistanceMeters = 100,
+            baseSpeed = 0f,
+            roadBgHex = 0xFF312E81,
+            shoulderHex = 0xFF7C3AED,
+            stripeHex = 0xFFFACC15
+        )
+    }
+
     val raceLevels: List<GameLevelSpec> = listOf(
         GameLevelSpec(GameMode.CRAZY_RACE, 1, 260, 0.022f, 0xFF3F3F46, 0xFF16A34A, 0xFFF8FAFC),
         GameLevelSpec(GameMode.CRAZY_RACE, 2, 360, 0.025f, 0xFF1E293B, 0xFFD97706, 0xFFFACC15),
@@ -47,6 +57,7 @@ object LevelCatalog {
 
     fun levelsFor(mode: GameMode): List<GameLevelSpec> = when (mode) {
         GameMode.LUNGI_RUN -> runLevels
+        GameMode.FUNNY_PUZZLE -> puzzleLevels
         GameMode.CRAZY_RACE -> raceLevels
     }
 
@@ -61,10 +72,6 @@ object TrackWaveEngine {
     const val PLAYER_HIT_MIN_Y = 0.72f
     const val PLAYER_HIT_MAX_Y = 0.85f
 
-    /**
-     * Spawns a fair wave across 3 lanes.
-     * Mathematically guaranteed NEVER to block all 3 lanes with hazards!
-     */
     fun spawnWave(
         mode: GameMode,
         waveIndex: Int,
@@ -96,7 +103,6 @@ object TrackWaveEngine {
             )
         }
 
-        // Open safe lane gets delicious Rosogolla / Gold Coin / Spicy Chili!
         val safeLane = lanes[hazardCount]
         if (random.nextFloat() < 0.78f) {
             val bonus = when {
@@ -119,5 +125,29 @@ object TrackWaveEngine {
 
     fun stepSpeed(baseSpeed: Float, turboActive: Boolean): Float {
         return if (turboActive) baseSpeed * 1.48f else baseSpeed
+    }
+}
+
+/**
+ * Pure domain validator for all 8 Interactive Visual Comedy Puzzles!
+ */
+object FunnyPuzzleValidator {
+    const val TOTAL_PUZZLES = 8
+
+    fun isFishCloseEnoughToCat(fishOffsetX: Float, fishOffsetY: Float): Boolean {
+        // Cat sits at roughly (-0.30, 0.0), fish starts at (+0.30, 0.0) -> dragging left <= -0.42 feeds kitty!
+        return fishOffsetX <= -0.42f && kotlin.math.abs(fishOffsetY) <= 0.35f
+    }
+
+    fun isCloudMovedOffSun(cloudOffsetX: Float, cloudOffsetY: Float): Boolean {
+        return kotlin.math.hypot(cloudOffsetX, cloudOffsetY) >= 0.28f
+    }
+
+    fun areLeavesMovedAside(leavesOffsetX: Float): Boolean {
+        return kotlin.math.abs(leavesOffsetX) >= 0.26f
+    }
+
+    fun isConeClearedFromParking(coneOffsetX: Float, coneOffsetY: Float): Boolean {
+        return kotlin.math.hypot(coneOffsetX, coneOffsetY) >= 0.26f
     }
 }

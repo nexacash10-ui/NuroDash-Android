@@ -5,8 +5,6 @@ import java.time.temporal.ChronoUnit
 
 object ProgressionEngine {
 
-    const val MAX_LEVEL_NUMBER = 5
-
     fun comboMultiplier(streak: Int): Int = when {
         streak >= 9 -> 4
         streak >= 6 -> 3
@@ -17,15 +15,6 @@ object ProgressionEngine {
     fun calculatePoints(basePoints: Int, streakBefore: Int): Int {
         val multiplier = comboMultiplier(streakBefore + 1)
         return basePoints.coerceAtLeast(10) * multiplier
-    }
-
-    fun calculateStarsForLevelClear(hitsTaken: Int, levelCleared: Boolean): Int {
-        if (!levelCleared) return 0
-        return when {
-            hitsTaken <= 0 -> 3
-            hitsTaken == 1 -> 2
-            else -> 1
-        }
     }
 
     fun calculateLevel(totalXp: Int): Int {
@@ -51,7 +40,7 @@ object ProgressionEngine {
     }
 
     fun calculateXpReward(score: Int, levelCleared: Boolean, isDaily: Boolean): Int {
-        val base = (score / 14).coerceAtLeast(12) + if (levelCleared) 35 else 5
+        val base = (score / 14).coerceAtLeast(14) + if (levelCleared) 35 else 5
         return if (isDaily) (base * 1.25).toInt() else base
     }
 
@@ -62,7 +51,7 @@ object ProgressionEngine {
 
     fun dailySeedForDate(isoDate: String): Long {
         var hash = 1125899906842597L
-        for (ch in "NURODASH_LUNGI_$isoDate") {
+        for (ch in "NURODASH_TRIO_$isoDate") {
             hash = 31L * hash + ch.code.toLong()
         }
         return hash

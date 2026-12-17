@@ -62,7 +62,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -111,6 +110,9 @@ fun GameplayScreen(
     onSteerRight: () -> Unit,
     onJump: () -> Unit,
     onHorn: () -> Unit,
+    onDragPuzzle: (Float, Float) -> Unit,
+    onPuzzleAction: (String) -> Unit,
+    onRevealPuzzleHint: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRestart: () -> Unit,
@@ -168,7 +170,7 @@ fun GameplayScreen(
                 .graphicsLayer { translationX = shakeOffset },
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Compact Arcade HUD (Level Name, Score, Hearts, Combo, Pause)
+            // Compact HUD
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -190,29 +192,37 @@ fun GameplayScreen(
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = tr(R.string.game_score_fmt, animatedScore),
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        if (!state.isPractice) {
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                for (h in 1..state.maxHitsAllowed) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Favorite,
-                                        contentDescription = null,
-                                        tint = if (h <= state.livesRemaining) BrandRose else MaterialTheme.colorScheme.surfaceVariant,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                        if (state.mode != GameMode.FUNNY_PUZZLE) {
+                            Text(
+                                text = tr(R.string.game_score_fmt, animatedScore),
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            if (!state.isPractice) {
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    for (h in 1..state.maxHitsAllowed) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Favorite,
+                                            contentDescription = null,
+                                            tint = if (h <= state.livesRemaining) BrandRose else MaterialTheme.colorScheme.surfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
+                        } else {
+                            Text(
+                                text = tr(levelNameRes(state.mode, state.levelSpec.levelNumber)),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                         }
                     }
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedVisibility(visible = state.comboMultiplier > 1, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+                    AnimatedVisibility(visible = state.comboMultiplier > 1 && state.mode != GameMode.FUNNY_PUZZLE, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                         MiniChip("🔥 ${tr(R.string.game_combo_fmt, state.comboMultiplier)}", BrandOrange)
                     }
                     if (state.comboMultiplier > 1) Spacer(modifier = Modifier.width(6.dp))
@@ -226,119 +236,138 @@ fun GameplayScreen(
                 }
             }
 
-            // Distance Goal Progress Bar (Towards Finish Line!)
-            if (!state.isPractice) {
+            // Route between FUNNY PUZZLE Arena vs ACTION RUNNER / RACER Track!
+            if (state.mode == GameMode.FUNNY_PUZZLE) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    shape = RoundedCornerShape(22.dp),
+                    border = if (borderHighlight != Color.Transparent) BorderStroke(3.dp, borderHighlight) else null,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    FunnyPuzzleArena(
+                        state = state,
+                        selectedLungi = selectedLungi,
+                        reactionLabel = reactionLabel,
+                        onDragPuzzle = onDragPuzzle,
+                        onPuzzleAction = onPuzzleAction,
+                        onRevealHint = onRevealPuzzleHint
+                    )
+                }
+            } else {
+                // Distance Goal Progress Bar
+                if (!state.isPractice) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { state.goalProgress },
+                            modifier = Modifier.weight(1f).height(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)),
+                            color = if (state.isTurboActive) BrandOrange else BrandEmerald
+                        )
+                        Text(
+                            text = "🏁 ${tr(R.string.game_dist_fmt, state.distanceInt, state.levelSpec.targetDistanceMeters)}",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+
+                // Prompt Banner
+                Surface(
+                    color = if (state.isTurboActive) BrandOrange else MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val promptRes = when {
+                        state.isTurboActive && state.mode == GameMode.LUNGI_RUN -> R.string.run_turbo_badge
+                        state.isTurboActive -> R.string.race_turbo_badge
+                        state.mode == GameMode.LUNGI_RUN -> R.string.run_prompt
+                        else -> R.string.race_prompt
+                    }
+                    Text(
+                        text = tr(promptRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (state.isTurboActive) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+
+                // Main Action Track Card
+                Card(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    shape = RoundedCornerShape(22.dp),
+                    border = if (borderHighlight != Color.Transparent) BorderStroke(3.dp, borderHighlight) else null,
+                    colors = CardDefaults.cardColors(containerColor = Color(state.levelSpec.roadBgHex)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    TrackArenaContent(
+                        state = state,
+                        selectedLungi = selectedLungi,
+                        selectedRide = selectedRide,
+                        reactionLabel = reactionLabel,
+                        onSteerLane = onSteerLane,
+                        onSteerLeft = onSteerLeft,
+                        onSteerRight = onSteerRight,
+                        onJump = onJump
+                    )
+                }
+
+                // Bottom Controls: LEFT | JUMP or HORN | RIGHT
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LinearProgressIndicator(
-                        progress = { state.goalProgress },
-                        modifier = Modifier.weight(1f).height(9.dp).clip(RoundedCornerShape(999.dp)),
-                        color = if (state.isTurboActive) BrandOrange else BrandEmerald
-                    )
-                    Text(
-                        text = "🏁 ${tr(R.string.game_dist_fmt, state.distanceInt, state.levelSpec.targetDistanceMeters)}",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-
-            // Prompt / Chili Turbo Banner
-            Surface(
-                color = if (state.isTurboActive) BrandOrange else MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                val promptRes = when {
-                    state.isTurboActive && state.mode == GameMode.LUNGI_RUN -> R.string.run_turbo_badge
-                    state.isTurboActive -> R.string.race_turbo_badge
-                    state.mode == GameMode.LUNGI_RUN -> R.string.run_prompt
-                    else -> R.string.race_prompt
-                }
-                Text(
-                    text = tr(promptRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (state.isTurboActive) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
-            }
-
-            // MAIN INTERACTIVE VFX TRACK CANVAS (SUPPORTS SWIPE LEFT/RIGHT/UP + DIRECT LANE TAP!)
-            Card(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                shape = RoundedCornerShape(22.dp),
-                border = if (borderHighlight != Color.Transparent) BorderStroke(3.dp, borderHighlight) else null,
-                colors = CardDefaults.cardColors(containerColor = Color(state.levelSpec.roadBgHex)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-            ) {
-                TrackArenaContent(
-                    state = state,
-                    selectedLungi = selectedLungi,
-                    selectedRide = selectedRide,
-                    reactionLabel = reactionLabel,
-                    onSteerLane = onSteerLane,
-                    onSteerLeft = onSteerLeft,
-                    onSteerRight = onSteerRight,
-                    onJump = onJump
-                )
-            }
-
-            // Bottom Ergonomic Arcade Controls: LEFT | JUMP or HORN | RIGHT
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BouncySurfaceTile(
-                    color = MaterialTheme.colorScheme.primary,
-                    onClick = onSteerLeft,
-                    cornerRadius = 16.dp,
-                    modifier = Modifier.weight(1.1f).height(58.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = Color.White)
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(tr(R.string.run_left), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-
-                if (state.mode == GameMode.LUNGI_RUN) {
-                    Button(
-                        onClick = onJump,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandEmerald),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.weight(1f).height(58.dp)
+                    BouncySurfaceTile(
+                        color = MaterialTheme.colorScheme.primary,
+                        onClick = onSteerLeft,
+                        cornerRadius = 16.dp,
+                        modifier = Modifier.weight(1.1f).height(58.dp)
                     ) {
-                        Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = Color.White)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr(R.string.run_jump), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = Color.White)
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(tr(R.string.run_left), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        }
                     }
-                } else {
-                    Button(
-                        onClick = onHorn,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.weight(1f).height(58.dp)
-                    ) {
-                        Icon(Icons.Rounded.Campaign, contentDescription = null, tint = Color.White)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr(R.string.race_horn), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
 
-                BouncySurfaceTile(
-                    color = MaterialTheme.colorScheme.primary,
-                    onClick = onSteerRight,
-                    cornerRadius = 16.dp,
-                    modifier = Modifier.weight(1.1f).height(58.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr(R.string.run_right), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color.White)
+                    if (state.mode == GameMode.LUNGI_RUN) {
+                        Button(
+                            onClick = onJump,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandEmerald),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f).height(58.dp)
+                        ) {
+                            Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = Color.White)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(tr(R.string.run_jump), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        }
+                    } else {
+                        Button(
+                            onClick = onHorn,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandOrange),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f).height(58.dp)
+                        ) {
+                            Icon(Icons.Rounded.Campaign, contentDescription = null, tint = Color.White)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(tr(R.string.race_horn), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+
+                    BouncySurfaceTile(
+                        color = MaterialTheme.colorScheme.primary,
+                        onClick = onSteerRight,
+                        cornerRadius = 16.dp,
+                        modifier = Modifier.weight(1.1f).height(58.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr(R.string.run_right), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color.White)
+                        }
                     }
                 }
             }
@@ -410,14 +439,12 @@ private fun TrackArenaContent(
         val roadH = maxHeight
         val laneW = roadW / TrackWaveEngine.LANE_COUNT
 
-        // LAYER 1: Road, Subway Rails, Monsoon Rain, Turbo Speed Lines, Checkered Finish Line, Particles & Characters!
         Canvas(modifier = Modifier.fillMaxSize()) {
             val shoulderW = 12.dp.toPx()
             val shoulderColor = Color(state.levelSpec.shoulderHex)
             drawRect(shoulderColor, size = Size(shoulderW, size.height))
             drawRect(shoulderColor, topLeft = Offset(size.width - shoulderW, 0f), size = Size(shoulderW, size.height))
 
-            // Subway Wooden Railroad Sleepers (on Rail-themed levels!)
             if (state.levelSpec.isRailTheme) {
                 val tieSpacing = 40.dp.toPx()
                 val offsetPx = (state.roadScrollOffset * tieSpacing * 4f) % tieSpacing
@@ -432,7 +459,6 @@ private fun TrackArenaContent(
                 }
             }
 
-            // Moving Lane Dashes
             val dashLen = 28.dp.toPx()
             val gapLen = 24.dp.toPx()
             val period = dashLen + gapLen
@@ -444,7 +470,6 @@ private fun TrackArenaContent(
                 drawLine(stripeCol, Offset(x, 0f), Offset(x, size.height), strokeWidth = 4.dp.toPx(), pathEffect = pathEffect)
             }
 
-            // Checkered Finish Line approaching in the final 10% of the level!
             if (!state.isPractice && state.goalProgress >= 0.88f) {
                 val finishT = ((state.goalProgress - 0.88f) / 0.12f).coerceIn(0f, 1f)
                 val fy = finishT * size.height * 0.78f
@@ -462,7 +487,6 @@ private fun TrackArenaContent(
                 }
             }
 
-            // Anime Speed-Lines VFX during Chili Nitro Turbo!
             if (state.isTurboActive) {
                 for (i in 0..7) {
                     val sx = if (i % 2 == 0) shoulderW + (i * 5).dp.toPx() else size.width - shoulderW - (i * 5).dp.toPx()
@@ -476,7 +500,6 @@ private fun TrackArenaContent(
                 }
             }
 
-            // Monsoon Rain VFX (on Rain-themed levels!)
             if (state.levelSpec.isRainTheme) {
                 for (i in 0..14) {
                     val rx = ((i * 73) % 100) / 100f * size.width
@@ -490,7 +513,6 @@ private fun TrackArenaContent(
                 }
             }
 
-            // Sonic Horn Ring Wave VFX (Crazy Race!)
             if (state.hornWaveTicksLeft > 0) {
                 val p = 1f - (state.hornWaveTicksLeft / 14f)
                 val cx = ((animatedLane + 0.5f) / 3f) * size.width
@@ -503,7 +525,6 @@ private fun TrackArenaContent(
                 )
             }
 
-            // Real-Time Particle VFX Layer (Dust, Sparkles, Nitro Fire, Crash Burst)
             for (pt in state.particles) {
                 drawCircle(
                     color = Color(pt.colorHex).copy(alpha = pt.life.coerceIn(0f, 1f)),
@@ -512,7 +533,6 @@ private fun TrackArenaContent(
                 )
             }
 
-            // Custom Drawn Characters for Game 1 (Lungi-Gamcha Chacha + Chasing Guard Mama!)
             if (state.mode == GameMode.LUNGI_RUN) {
                 val playerCenterX = ((animatedLane + 0.5f) / 3f) * size.width
                 val playerBaseY = size.height * 0.78f
@@ -530,7 +550,6 @@ private fun TrackArenaContent(
                     isStumbled = state.shakeTicksLeft > 0
                 )
 
-                // Guard Mama chasing right behind at the bottom of the lane!
                 if (state.guardDistanceFactor > 0.06f) {
                     val guardY = size.height * (1.06f - state.guardDistanceFactor * 0.16f)
                     drawGuardMamaChaser(
@@ -543,7 +562,6 @@ private fun TrackArenaContent(
             }
         }
 
-        // LAYER 2: Direct Lane Tap Hitboxes
         Row(modifier = Modifier.fillMaxSize()) {
             for (lane in 0 until TrackWaveEngine.LANE_COUNT) {
                 Box(
@@ -558,7 +576,6 @@ private fun TrackArenaContent(
             }
         }
 
-        // LAYER 3: Falling Obstacles & Collectibles
         for (entity in state.entities) {
             if (entity.resolved && entity.scaredOffsetX == 0f) continue
             val itemSize = 48.dp
@@ -575,7 +592,6 @@ private fun TrackArenaContent(
             }
         }
 
-        // LAYER 4: Player's Funny Vehicle (for Game 2: Crazy Turbo Race)
         if (state.mode == GameMode.CRAZY_RACE) {
             val racerSize = 68.dp
             val playerX = laneW * animatedLane + (laneW - racerSize) / 2
@@ -589,14 +605,11 @@ private fun TrackArenaContent(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(text = selectedRide.emoji, fontSize = 46.sp)
-                    if (state.isTurboActive) {
-                        Text(text = "🔥🔥", fontSize = 14.sp)
-                    }
+                    if (state.isTurboActive) Text(text = "🔥🔥", fontSize = 14.sp)
                 }
             }
         }
 
-        // LAYER 5: Floating Comedy Reaction Bubble!
         FloatingComedyReaction(
             text = reactionLabel,
             eventId = state.reactionEventId,

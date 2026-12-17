@@ -2,14 +2,17 @@ package com.nurodash.braingame.domain
 
 enum class GameMode(
     val id: String,
+    val levelCount: Int,
     val accentHex: Long,
     val secondaryHex: Long,
     val emoji: String
 ) {
-    LUNGI_RUN("lungi_run", 0xFF2563EB, 0xFF0EA5E9, "🏃"),
-    CRAZY_RACE("crazy_race", 0xFFF97316, 0xFFEF4444, "🛺");
+    LUNGI_RUN("lungi_run", 5, 0xFF2563EB, 0xFF0EA5E9, "🏃"),
+    FUNNY_PUZZLE("funny_puzzle", 8, 0xFF8B5CF6, 0xFFEC4899, "🧠"),
+    CRAZY_RACE("crazy_race", 5, 0xFFF97316, 0xFFEF4444, "🛺");
 
     companion object {
+        val totalMaxStarsAll: Int get() = entries.sumOf { it.levelCount * 3 }
         fun fromId(id: String): GameMode = entries.firstOrNull { it.id == id } ?: LUNGI_RUN
     }
 }
@@ -115,7 +118,6 @@ data class PlayerProgress(
     val lastDailyDate: String = "",
     val bestScores: Map<GameMode, Int> = emptyMap(),
     val playedModes: Set<GameMode> = emptySet(),
-    // Keys are "lungi_run_1" .. "crazy_race_5", values are 0..3 stars
     val levelStars: Map<String, Int> = emptyMap(),
     val unlockedAchievements: Set<AchievementId> = emptySet(),
     val unlockedLungis: Set<LungiStyle> = setOf(LungiStyle.CLASSIC),
@@ -140,7 +142,7 @@ data class PlayerProgress(
         return starsFor(mode, levelNumber - 1) > 0
     }
 
-    fun totalStarsFor(mode: GameMode): Int = (1..5).sumOf { starsFor(mode, it) }
+    fun totalStarsFor(mode: GameMode): Int = (1..mode.levelCount).sumOf { starsFor(mode, it) }
 
     val totalStarsAll: Int get() = GameMode.entries.sumOf { totalStarsFor(it) }
 }

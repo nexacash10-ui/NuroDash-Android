@@ -54,15 +54,12 @@ private data class OnboardingPage(
 )
 
 @Composable
-fun OnboardingScreen(
-    onFinish: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun OnboardingScreen(onFinish: () -> Unit, modifier: Modifier = Modifier) {
     val pages = remember {
         listOf(
             OnboardingPage("🏃", true, R.string.onboarding_title_1, R.string.onboarding_body_1, Color(0xFF2563EB), Color(0xFF0EA5E9)),
-            OnboardingPage("🛺", false, R.string.onboarding_title_2, R.string.onboarding_body_2, Color(0xFFF97316), Color(0xFFEF4444)),
-            OnboardingPage("🛡️", false, R.string.onboarding_title_3, R.string.onboarding_body_3, Color(0xFF059669), Color(0xFF10B981))
+            OnboardingPage("🧩", false, R.string.onboarding_title_2, R.string.onboarding_body_2, Color(0xFF8B5CF6), Color(0xFFEC4899)),
+            OnboardingPage("🛺", false, R.string.onboarding_title_3, R.string.onboarding_body_3, Color(0xFFF97316), Color(0xFFEF4444))
         )
     }
     var pageIndex by remember { mutableIntStateOf(0) }
