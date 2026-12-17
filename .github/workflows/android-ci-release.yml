@@ -137,14 +137,19 @@ jobs:
             echo "::error::Release AAB not found!"
             exit 1
           fi
-          jarsigner -verify -verbose "$AAB_FILE" | tail -n 15
+          CERT_INFO=$(keytool -printcert -jarfile "$AAB_FILE")
+          echo "$CERT_INFO"
+          if ! echo "$CERT_INFO" | grep -q "SHA256:"; then
+            echo "::error::Release AAB is NOT signed properly!"
+            exit 1
+          fi
           {
             echo "## NuroDash Signed Release AAB Verification"
             echo "- **AAB File:** \`$AAB_FILE\`"
             echo "- **Size:** $(du -h "$AAB_FILE" | cut -f1)"
             echo "- **Certificate Fingerprint:**"
             echo '```'
-            keytool -printcert -jarfile "\$AAB_FILE" | grep -E "Owner:|Issuer:|Valid from:|SHA256:"
+            echo "\$CERT_INFO" | grep -E "Owner:|Issuer:|Valid from:|SHA256:"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
